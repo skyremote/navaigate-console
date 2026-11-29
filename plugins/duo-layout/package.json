@@ -1,0 +1,42 @@
+{
+  "name": "bb-plugin-duo-layout",
+  "version": "0.3.0",
+  "type": "module",
+  "engines": {
+    "bb": ">=0.48",
+    "bbPluginSdk": ">=0.6.94"
+  },
+  "bb": {
+    "name": "Duo Layout",
+    "description": "Makes bb work under a finger on an iPhone, an iPhone Duo or a tablet: a rail down the right edge with one tap for chats, a new thread, every page, a titled Menu and a lock that stops rows moving.",
+    "branding": {
+      "icon": "Smartphone"
+    },
+    "server": "./server.ts",
+    "app": "./app.tsx",
+    "skills": [
+      "skills"
+    ]
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@get-bb/plugin-sdk": "0.6.94",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0"
+  },
+  "description": "Makes bb work under a finger on an iPhone, an iPhone Duo or a tablet: a rail down the right edge with one tap for chats, a new thread, every page, a titled Menu and a lock that stops rows moving.",
+  "keywords": [
+    "bb-plugin",
+    "mobile",
+    "iphone",
+    "iphone-duo",
+    "sidebar"
+  ],
+  "scripts": {
+    "test": "node --test tests/",
+    "typecheck": "tsc --noEmit"
+  },
+  "private": true
+}

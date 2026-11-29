@@ -1,6 +1,6 @@
 {
   "about": "Where each release plugin folder was copied from. Written by scripts/sync-release.sh; do not edit by hand.",
-  "release": "1.14.1",
+  "release": "1.15.0",
   "plugins": [
     {
       "folder": "plugins/console",
@@ -36,6 +36,13 @@
       "sourceRepo": "bb-plugin-prompt-stack",
       "branch": "navaigate/community-release-20261101",
       "commit": "ad6754da2fa2f4b3e355c2d237c867ca6a186f0f"
+    },
+    {
+      "folder": "plugins/duo-layout",
+      "pluginId": "duo-layout",
+      "sourceRepo": "",
+      "branch": "navaigate/community-release-20261129",
+      "commit": "24ee01c15994c213c6ec5d4f37ccaff63d1b3b15"
     }
   ],
   "vendored": [

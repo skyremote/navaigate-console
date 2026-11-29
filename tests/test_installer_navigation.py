@@ -47,9 +47,19 @@ class InstallerTest(unittest.TestCase):
     def installs(self,calls):
         return [c[c.index('--plugin')+1] if '--plugin' in c else c[2] for c in calls if c[:2]==['plugin','install']]
 
+    def test_no_mods_skips_duo_layout(self):
+        calls,out=self.run_installer('--no-mods')
+        self.assertNotIn('duo-layout',self.installs(calls))
+        self.assertNotIn('Duo Layout',out)
+
+    def test_a_disabled_duo_layout_stays_disabled(self):
+        calls,out=self.run_installer(TEST_PLUGINS=CONSOLE+'\nduo-layout@0.2.0  disabled\n  source: '+REPO)
+        self.assertNotIn('duo-layout',self.installs(calls))
+        self.assertIn('Duo Layout (phone layout) (disabled by you)',out)
+
     def test_fresh_defaults_to_the_console_on_the_simple_preset(self):
         calls,out=self.run_installer()
-        self.assertEqual(self.installs(calls),['console','helper-desk','cache-clock','reflect','screen-share','navmotion-skin','onboarding'])
+        self.assertEqual(self.installs(calls),['console','helper-desk','cache-clock','reflect','screen-share','duo-layout','navmotion-skin','onboarding'])
         self.assertIn(['settings','ui','set','sidebar.threadListProvider','navaigate-skin/rail'],calls)
         self.assertIn(['settings','ui','set','sidebar.navigationProvider','navigation/rail'],calls)
         self.assertIn(['theme','set','plugin:navaigate-skin:navaigate'],calls)

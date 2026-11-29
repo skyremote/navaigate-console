@@ -6,7 +6,7 @@ You need **bb 0.48 or later** on macOS or Linux, open and signed in to your chos
 
 The **Console** is the sidebar and Home page for bb, with a **Setup** screen where you tick the features you want. **Simple** and **Pro** are two starting presets for those tick boxes, not separate products.
 
-Both presets come with Helper Desk, Cache Clock, Reflect, Screen Share, the Markdown plugin (live Markdown in the chat box with a Preview tab) and the guided tour. **Pro** also installs Fleet, Prompt Stack, Kanban, Finder Links and the optional Projects & Sections, Agent Board and Tasks.
+Both presets come with Helper Desk, Cache Clock, Reflect, Screen Share, the Markdown plugin (live Markdown in the chat box with a Preview tab) and the guided tour. They also come with Duo Layout, which makes bb work under a finger on an iPhone or an iPhone Duo, with a rail down the right edge, and changes nothing on a Mac. **Pro** also installs Fleet, Prompt Stack, Kanban, Finder Links and the optional Projects & Sections, Agent Board and Tasks.
 
 Fleet needs a second Mac running bb and a brain. On a single Mac it stays hidden, and that is expected.
 

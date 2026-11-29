@@ -37,6 +37,7 @@ SPEC=(
   "helper-desk|helper-desk|cr-hd|helper-desk"
   "navmotion-skin|navmotion-skin|cr-navmotion|."
   "prompt-stack|prompt-stack|cr-prompt-stack|."
+  "duo-layout|duo-layout|cr-duo-layout|."
 )
 # LICENSE and NOTICE are the ones the other plugin folders carry.
 LICENSE_FROM="$OVERLAY/plugins/kanban/LICENSE"

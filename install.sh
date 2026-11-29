@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# NavAIgate Console 1.14.1, from NavAIgate (the project was called BB Overlay before 2 November 2026 and now lives at skyremote/navaigate-console).
+# NavAIgate Console 1.15.0, from NavAIgate (the project was called BB Overlay before 2 November 2026 and now lives at skyremote/navaigate-console).
 # A fresh install gets the Console: one sidebar and Home page, with a setup screen
 # where you tick the features you want. --edition simple|pro only picks which
 # starting preset the setup screen offers (default simple); Pro also installs
 # Fleet, Prompt Stack, Kanban, Finder Links and the optional third-party folders,
 # agent board and tasks. Helper Desk, Cache Clock, Reflect, Screen Share, the
-# Markdown plugin (NavMotion Skin) and the guided tour come with both.
+# Markdown plugin (NavMotion Skin) and the guided tour come with both, and so
+# does Duo Layout (bb's left side on an iPhone or iPhone Duo).
 #
 # An existing 1.11 Simple or Pro install is kept exactly as it is. Run with
 # --console to move it to the Console; nothing is uninstalled and no data is
@@ -136,7 +137,7 @@ main() {
     return 1
   }
   if version_lt "$BB_VERSION" "$MIN_BB"; then
-    die "NavAIgate Console 1.14 needs bb $MIN_BB or later. Update bb first, then run this again."
+    die "NavAIgate Console 1.15 needs bb $MIN_BB or later. Update bb first, then run this again."
   fi
 
   PLUGIN_LIST="$(bb plugin list 2>/dev/null)" || die "bb is installed but not answering. Open the bb app, wait for it to load, then run this again."
@@ -392,6 +393,9 @@ main() {
     for mod in helper-desk cache-clock reflect screen-share; do
       ensure "$mod" "$mod" "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin "$mod"
     done
+    # Duo Layout changes bb's left side on touch screens only (an iPhone, an
+    # iPhone Duo, a tablet). It needs the same bb as the Console.
+    ensure duo-layout "Duo Layout (phone layout)" "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin duo-layout
     if [ "$MODE" = console ]; then
       ensure navmotion-skin "Markdown plugin (NavMotion Skin)" "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin navmotion-skin
     fi

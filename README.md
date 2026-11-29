@@ -23,6 +23,7 @@
 - **Smaller additions in 1.13:** a colour for any chat in the sidebar, dropping a chat onto a folder of another project, and `/mcp` opening the MCP Manager plugin's page (off until ticked, because it needs that plugin).
 - **Simple and Pro are starting presets**, not separate products. Simple ticks a smaller set of features; Pro ticks nearly all of them. You can change any box afterwards, and a box that needs something you have not added yet (a second Mac, a public address, a brain) says what it needs.
 - **Helper Desk, Cache Clock, Reflect, Screen Share and the Markdown plugin** (`helper-desk`, `cache-clock`, `reflect`, `screen-share`, `navmotion-skin`) come with both presets.
+- **Duo Layout** (`duo-layout`, new in 1.15) comes with both presets. It makes bb work under a finger on an iPhone or an iPhone Duo, with a rail down the right edge, and it does nothing on a Mac with a mouse or trackpad.
 - **Google Antigravity (optional):** a small script in `extras/antigravity` adds the Antigravity command line to bb as one more agent, next to the custom agents you already have, so Google's models can run in a bb chat. Which models you get depends on your Google plan, and the Console's own screens don't offer it yet. How to set it up: [INSTALL.md, Google Antigravity](INSTALL.md#google-antigravity-optional).
 - **Pro also installs** Fleet (`fleet`), Prompt Stack (`prompt-stack`), Kanban, Finder Links and the optional third-party Projects & Sections, Agent Board and Tasks.
 - **Fleet** (`plugins/fleet`): one board for every Mac that runs bb, with a box to start work on any of them. It needs a second Mac running bb and a brain (a small database the Macs share); on a single Mac it stays hidden.
@@ -65,13 +66,14 @@ The established Workspace, boards and optional companion tools. This is what an 
 
 ### Mods
 
-Five small plugins that change how bb looks and behaves while you work. Each is its own plugin, so you can switch any one off with `bb plugin disable <id>` and back on with `bb plugin enable <id>`. They need bb 0.46 or later.
+Six small plugins that change how bb looks and behaves while you work. Each is its own plugin, so you can switch any one off with `bb plugin disable <id>` and back on with `bb plugin enable <id>`. They need bb 0.46 or later.
 
 - **Helper Desk** (`helper-desk`): see what your agents are doing. A side panel shows the lead agent at the top and every sub-agent underneath on its own line, each with a little animated pixel bot in its own colour, its tokens, time, current step and a progress bar. A bar above the chat box tracks the to-do list or the batch of agents. Finished agents clear themselves away after a few seconds, and a History tab keeps every run on the chat you're in.
 - **Cache Clock** (`cache-clock`): a countdown above the chat box until your Claude chat's cache goes cold and the next message costs full price again. **Keep warm** sends a small visible ping just before it expires, and **Hand off** has the chat write a full brief and opens a new chat with it, ready for you to send. Nothing hands off on its own.
 - **Reflect** (`reflect`): when you tell an agent a lasting rule ("from now on never use hashtags in my posts"), a card asks whether to save it, with one press, to your CLAUDE.md, your own voice or style guide, or your notes tool. No AI, so it costs nothing to run.
 - **Screen Share** (`screen-share`): type `/screenshare` before you share your screen or record, and every name, email, phone number and amount in bb turns into a grey bar, on every screen at once, your phone included. The agent still sees the real text.
 - **Finder Links** (`finder-links`): click any file or folder path an agent writes in a reply and Finder opens with it selected. Only paths that really exist get the dotted underline, and bb's own file links that point at the wrong folder are repaired so the preview opens the real file. macOS.
+- **Duo Layout** (`duo-layout`): bb on an iPhone or an iPhone Duo. On a touch screen a rail down the right edge gives one tap for **Chats**, **New thread**, every page, the **Menu** (New thread, your first eight chats, All chats, then every icon with its title) and a **lock** that stops rows and icons moving under your finger until you unlock it. On the Duo unfolded sideways the rail sits under the clock. A phone button switches the layout off, and a Mac with a mouse or trackpad sees no change.
 
 ### Optional: NavMotion Studio
 
@@ -133,6 +135,7 @@ bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin cache-clock
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin reflect
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin screen-share
+bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin duo-layout
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin navmotion-skin
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin onboarding
 # Pro preset, as well:
@@ -231,6 +234,15 @@ If a companion is missing, the rest still works. Its feature shows greyed out wi
 - **Going back.** The old core is still installed. Turn it on with `bb plugin enable navaigate-simple` (or `navaigate-workspace`) and choose its thread list and theme in **Settings, Appearance**; the saved values above show what you had.
 - **Your own `navaigate-skin`.** If you installed a `navaigate-skin` from another source, it is left alone, with or without `--console`.
 - **Fleet and Prompt Stack** are new plugins. An existing Pro install does not gain them by itself; add them with `bb plugin install` (see Install by hand), or run the installer with `--edition pro` (together with `--console` if you are moving over). Moving to the Console with `--console` alone installs the Console and the helpers, and adds none of the plugins you left out of 1.11.
+
+## What's new in 1.15.0
+
+![bb on an iPhone Duo, unfolded: the Menu with titles on the left and the rail under the clock on the right](docs/img/duo-layout-iphone-duo.png)
+
+- A new plugin, **Duo Layout**, for bb on an iPhone or an iPhone Duo. It puts a rail down the right-hand side, where your thumb already is, with Chats, New thread, every page bb has, a Menu and a lock, and each one is a single tap.
+- On the Duo unfolded and sideways the rail sits in the strip under the clock and the battery ring, so the chat gets the whole width beside it, and bb's own icon column on the left gives its room to your chats.
+- The **Menu** puts a title on every icon and starts with New thread and your first eight chats. The **lock** stops chat rows and icons lifting or dragging under your finger, and one tap unlocks it when you do want to drag.
+- It switches itself on when the screen is a touch screen, a phone button at the foot of the rail switches it off, and bb on a Mac with a mouse or trackpad is exactly as it was. I've used it on my own iPhone Duo and my iPhone, and we've tested it on bb 0.49 and on a clean, standard bb 0.50.1, so tell us what your phone does. Full notes: `docs/releases/1.15.0.md`.
 
 ## What's new in 1.14.1
 
