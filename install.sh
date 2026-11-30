@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# NavAIgate Console 1.15.0, from NavAIgate (the project was called BB Overlay before 2 November 2026 and now lives at skyremote/navaigate-console).
+# NavAIgate Console 1.16.0, from NavAIgate (the project was called BB Overlay before 2 November 2026 and now lives at skyremote/navaigate-console).
 # A fresh install gets the Console: one sidebar and Home page, with a setup screen
 # where you tick the features you want. --edition simple|pro only picks which
 # starting preset the setup screen offers (default simple); Pro also installs
@@ -15,7 +15,7 @@
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/skyremote/navaigate-console/main/install.sh | bash
-#   bash install.sh [--edition simple|pro] [--console] [--dry-run] [--no-look] [--no-mods]
+#   bash install.sh [--edition simple|pro] [--console] [--dry-run] [--no-look] [--no-mods] [--widget]
 #
 #   --edition simple|pro  the Console's starting preset on a fresh install (default
 #                         simple); on an existing 1.11 install without --console it
@@ -24,6 +24,8 @@
 #   --dry-run             print mutations without making changes
 #   --no-look             leave theme, navigation and thread-list preferences alone
 #   --no-mods             skip the helper plugins
+#   --widget              also set up the Mac half of the iPhone widget: switch the
+#                         widget portal on and make the phone token (never shown)
 #   --pin-folders         reinstall compatible folders in place; never remove data
 #   --help                show this help
 
@@ -70,6 +72,7 @@ main() {
   SET_LOOK=1
   SET_MODS=1
   PIN_FOLDERS=0
+  SET_WIDGET=0
   CONSOLE_FLAG=0
   REQUESTED_EDITION=""
   while [ "$#" -gt 0 ]; do
@@ -82,10 +85,11 @@ main() {
       --no-look) SET_LOOK=0 ;;
       --no-mods) SET_MODS=0 ;;
       --pin-folders) PIN_FOLDERS=1 ;;
+      --widget) SET_WIDGET=1 ;;
       --console) CONSOLE_FLAG=1 ;;
       -h|--help)
         if [ -f "$0" ]; then sed -n '2,/^set -euo pipefail/p' "$0" | sed '$d;s/^# *//'
-        else printf '%s\n' 'Options: --edition simple|pro --console --dry-run --no-look --no-mods --pin-folders'; fi
+        else printf '%s\n' 'Options: --edition simple|pro --console --dry-run --no-look --no-mods --pin-folders --widget'; fi
         exit 0 ;;
       *) echo "Unknown option: $1 (try --help)" >&2; exit 2 ;;
     esac
@@ -137,7 +141,7 @@ main() {
     return 1
   }
   if version_lt "$BB_VERSION" "$MIN_BB"; then
-    die "NavAIgate Console 1.15 needs bb $MIN_BB or later. Update bb first, then run this again."
+    die "NavAIgate Console 1.16 needs bb $MIN_BB or later. Update bb first, then run this again."
   fi
 
   PLUGIN_LIST="$(bb plugin list 2>/dev/null)" || die "bb is installed but not answering. Open the bb app, wait for it to load, then run this again."
@@ -497,6 +501,27 @@ main() {
     run bb plugin config bb-overlay-guide set autoStart true
   fi
 
+  # The Mac half of the iPhone widget, only when asked for. It needs Duo Layout,
+  # which carries the widget portal. The token is made if missing and never shown.
+  WIDGET_READY=0
+  if [ "$SET_WIDGET" -eq 1 ]; then
+    step "Phone widget"
+    DUO_STATE="$(plugin_line duo-layout | awk '{print $2}')"
+    case " ${CHANGED[*]:-} " in *" duo-layout "*) DUO_STATE=running ;; esac
+    if [ -z "$DUO_STATE" ] || [ "$DUO_STATE" = disabled ]; then
+      warn "Duo Layout is not installed or is disabled, so the widget was not set up. Run this again without --no-mods, or enable duo-layout, then use --widget."
+      OUTCOME+=("[skipped]    Phone widget: Duo Layout is not running")
+    elif run bb plugin config duo-layout set widgetPortal true \
+      && run bb plugin reload duo-layout \
+      && run bb duo-layout token; then
+      OUTCOME+=("$W_INST Phone widget, Mac half: the portal is on and the phone token is there")
+      WIDGET_READY=1
+    else
+      warn "The widget's Mac half could not be set up. The rest of the install is not affected. Try: bb duo-layout widget"
+      OUTCOME+=("[skipped]    Phone widget: see the warning above")
+    fi
+  fi
+
   step "Checklist"
   [ "$DRY_RUN" -eq 1 ] && say "Dry run: nothing changed."
   for line in "${OUTCOME[@]}"; do say "  $line"; done
@@ -508,6 +533,15 @@ main() {
   fi
   say "Each step needs your acknowledgement. Close to pause; replay from Settings, BB Overlay guide."
   say "Run this again to update. Disabled plugins, saved data and existing appearance are preserved."
+
+  if [ "$WIDGET_READY" -eq 1 ]; then
+    step "Phone widget: what is left"
+    say "1. Give the widget portal a public https address that forwards exactly /now to 127.0.0.1:38990, and never anything to bb's own port. The guide is plugins/duo-layout/WIDGET.md in this repository."
+    say "2. Check it:  bb duo-layout widget --address https://your-address/now"
+    say "3. Build the bb Widget app and put it on your iPhone. From a clone of this repository:"
+    say "     bash extras/bb-widget/phone-install.sh --team YOURTEAMID --prefix com.yourname --device \"Your iPhone\" --address https://your-address/now"
+    say "   It needs Xcode and your own Apple ID. The steps by hand are in extras/bb-widget/README.md."
+  fi
 
   if [ "$MODE" = console ]; then
     step "Next steps"

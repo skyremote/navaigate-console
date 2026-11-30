@@ -58,6 +58,38 @@ class InstallerTest(unittest.TestCase):
             self.assertIn(name,listed)
             self.assertTrue((root/listed[name]/'package.json').is_file(),name)
 
+    def test_widget_flag_switches_the_portal_on_and_makes_the_token_without_showing_it(self):
+        calls,out=self.run_installer('--widget')
+        self.assertIn(['plugin','config','duo-layout','set','widgetPortal','true'],calls)
+        self.assertIn(['plugin','reload','duo-layout'],calls)
+        self.assertIn(['duo-layout','token'],calls)
+        self.assertFalse(any('--show' in c or '--copy' in c for c in calls))
+        self.assertLess(calls.index(['plugin','config','duo-layout','set','widgetPortal','true']),calls.index(['duo-layout','token']))
+        self.assertIn('Phone widget, Mac half',out)
+        self.assertIn('extras/bb-widget/phone-install.sh',out)
+        self.assertIn('never anything to bb\'s own port',out)
+
+    def test_without_the_widget_flag_nothing_about_the_widget_runs(self):
+        calls,out=self.run_installer()
+        self.assertFalse(any(c[:1]==['duo-layout'] or 'widgetPortal' in c for c in calls))
+        self.assertNotIn('Phone widget',out)
+
+    def test_widget_flag_without_duo_layout_is_skipped_not_failed(self):
+        calls,out=self.run_installer('--widget','--no-mods')
+        self.assertFalse(any(c[:1]==['duo-layout'] or 'widgetPortal' in c for c in calls))
+        self.assertIn('Phone widget: Duo Layout is not running',out)
+
+    def test_widget_flag_on_an_existing_install_with_duo_layout(self):
+        calls,out=self.run_installer('--widget',TEST_PLUGINS=CONSOLE+'\nduo-layout@0.5.0  running\n  source: '+REPO)
+        self.assertIn(['duo-layout','token'],calls)
+        calls,out=self.run_installer('--widget',TEST_PLUGINS=CONSOLE+'\nduo-layout@0.5.0  disabled\n  source: '+REPO)
+        self.assertFalse(any(c[:1]==['duo-layout'] for c in calls))
+
+    def test_widget_flag_in_a_dry_run_changes_nothing(self):
+        calls,out=self.run_installer('--widget','--dry-run')
+        self.assertFalse(any(c[:1]==['duo-layout'] or 'widgetPortal' in c for c in calls))
+        self.assertIn('$ bb duo-layout token',out)
+
     def test_no_mods_skips_duo_layout(self):
         calls,out=self.run_installer('--no-mods')
         self.assertNotIn('duo-layout',self.installs(calls))

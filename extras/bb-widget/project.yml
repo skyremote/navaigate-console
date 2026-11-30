@@ -1,0 +1,135 @@
+name: BBWidget
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  # Stops before making the project if the signing file is missing, and says what to do.
+  preGenCommand: >-
+    test -f Config/Signing.xcconfig || { echo ""; echo "Config/Signing.xcconfig is missing.";
+    echo "Copy Config/Signing.example.xcconfig to Config/Signing.xcconfig and put your team id and bundle id prefix in it.";
+    echo ""; exit 1; }
+configFiles:
+  Debug: Config/Project.xcconfig
+  Release: Config/Project.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  BBWidgetApp:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Shared
+      - Intents
+    dependencies:
+      - target: BBWidgetExtension
+        embed: true
+    preBuildScripts:
+      - name: Check the signing file
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ ! -f "${PROJECT_DIR}/Config/Signing.xcconfig" ]; then
+            echo "error: Config/Signing.xcconfig is missing. Copy Config/Signing.example.xcconfig to Config/Signing.xcconfig and put your team id and bundle id prefix in it."
+            exit 1
+          fi
+          if [ "${DEVELOPMENT_TEAM}" = "YOURTEAMID" ] || [ "${BUNDLE_ID_PREFIX}" = "com.example" ]; then
+            echo "warning: Config/Signing.xcconfig still holds the example values. Put your own team id and bundle id prefix in it before building for a phone."
+          fi
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: bb Widget
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        BBKeychainGroup: $(SHARED_KEYCHAIN_GROUP)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    entitlements:
+      path: App/BBWidgetApp.entitlements
+      properties:
+        keychain-access-groups:
+          - $(SHARED_KEYCHAIN_GROUP)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        PRODUCT_NAME: BBWidget
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        ENABLE_PREVIEWS: YES
+  BBWidgetExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widget
+      - Shared
+      - Intents
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: bb
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        BBKeychainGroup: $(SHARED_KEYCHAIN_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/BBWidgetExtension.entitlements
+      properties:
+        keychain-access-groups:
+          - $(SHARED_KEYCHAIN_GROUP)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WIDGET_BUNDLE_ID)
+        PRODUCT_NAME: BBWidgetExtension
+        SKIP_INSTALL: YES
+        ENABLE_PREVIEWS: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+  BBWidgetTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).tests
+        GENERATE_INFOPLIST_FILE: YES
+  # Taps the real widget on a simulator's home screen. See "Run the tests" in README.md.
+  BBWidgetUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: BBWidgetApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: BBWidgetApp
+schemes:
+  BBWidgetApp:
+    build:
+      targets:
+        BBWidgetApp: all
+    test:
+      targets:
+        - BBWidgetTests
+  # Kept apart so the unit tests stay quick and never touch a home screen.
+  BBWidgetUITests:
+    build:
+      targets:
+        BBWidgetApp: all
+        BBWidgetUITests: [test]
+    test:
+      targets:
+        - BBWidgetUITests

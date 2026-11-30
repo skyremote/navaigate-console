@@ -54,6 +54,7 @@ test("the feed counts, picks the top chat and bounds the list", () => {
   assert.deepEqual(feed.needs.map((item) => item.title), ["Need 5", "Need 4", "Need 3", "Need 2"]);
   assert.equal(feed.updatedAt, "2026-11-29T01:10:00.000Z");
   assert.equal(feed.host, "Studio");
+  assert.equal(feed.home, "https://bb.example.com");
 });
 
 test("a quiet bb gives zeros and no top chat", () => {
@@ -74,6 +75,7 @@ test("titles are one bounded line and never empty", () => {
 test("no public address means no links", () => {
   assert.equal(threadUrl("", thread({})), "");
   assert.equal(buildFeed([thread({ status: "active" })], { ...options, base: "  " }).top?.url, "");
+  assert.equal(buildFeed([], { ...options, base: "  " }).home, "");
 });
 
 test("urls and bearer tokens parse safely", () => {

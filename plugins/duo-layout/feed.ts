@@ -33,6 +33,8 @@ export interface NowFeed {
   needsYou: number;
   top: (FeedItem & { provider: string; state: FeedState }) | null;
   needs: FeedItem[];
+  /** bb's own public address, or "" when none is set. A tap on the widget opens it when there is no chat to open. */
+  home: string;
 }
 
 const BUSY = new Set(["active", "starting", "stopping"]);
@@ -100,6 +102,7 @@ export function buildFeed(
         ? null
         : { ...item(first), provider: providerName(first.providerId), state: stateOf(first) },
     needs: needs.slice(0, 4).map(item),
+    home: options.base.trim().replace(/\/+$/, ""),
   };
 }
 

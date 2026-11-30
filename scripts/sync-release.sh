@@ -4,6 +4,7 @@
 #   scripts/sync-release.sh                 sync everything
 #   scripts/sync-release.sh --only fleet,console
 #   scripts/sync-release.sh --check         only check that the sources are clean
+#   scripts/sync-release.sh --only bb-widget   only the bb Widget app in extras/bb-widget
 #
 # Each plugin is copied from its source branch HEAD (git archive, so only tracked
 # files, never node_modules or dist) into its folder under plugins/, with rsync
@@ -29,6 +30,12 @@ BBWT="${CR_BBWT:-/tmp/bbwt}"
 PS_REPO="${PROMPT_STACK_CLAUDE_REPO:-$HOME/Documents/GitHub/navaigate-team-plugins}"
 PS_REF="${PROMPT_STACK_CLAUDE_REF:-0ce357b}"
 PS_DIR="plugins/prompt-stack"
+# The bb Widget iPhone app (extras/bb-widget) is copied from a committed ref too:
+# repository $BB_WIDGET_REPO (default ~/Documents/GitHub/bb-widget-ios), ref
+# $BB_WIDGET_REF (default main). The overlay's own files in that folder stay.
+BW_REPO="${BB_WIDGET_REPO:-$HOME/Documents/GitHub/bb-widget-ios}"
+BW_REF="${BB_WIDGET_REF:-main}"
+BW_KEEP=(mac-setup.sh phone-install.sh QUICKSTART.md)
 
 # folder | bb plugin id | source worktree | subdirectory of that worktree
 SPEC=(
@@ -89,6 +96,7 @@ if [ -n "$ONLY" ]; then
   IFS=',' read -r -a asked <<< "$ONLY"
   for a in "${asked[@]}"; do
     ok=0; for row in "${SPEC[@]}"; do [ "${row%%|*}" = "$a" ] && ok=1; done
+    [ "$a" != "bb-widget" ] || ok=1
     [ "$ok" -eq 1 ] || { echo "Unknown folder in --only: $a" >&2; exit 2; }
   done
 fi
@@ -126,6 +134,13 @@ if wanted prompt-stack; then
     echo "REFUSED: prompt-stack: $PS_REF has no tracked files under $PS_DIR" >&2; BAD=1
   fi
 fi
+if wanted bb-widget; then
+  if ! git -C "$BW_REPO" rev-parse --verify --quiet "$BW_REF^{commit}" >/dev/null; then
+    echo "REFUSED: bb-widget: $BW_REF is not a commit in $BW_REPO" >&2; BAD=1
+  elif [ -n "$(git -C "$BW_REPO" status --porcelain --untracked-files=no | head -n 1)" ]; then
+    echo "REFUSED: bb-widget: $BW_REPO has uncommitted changes (commit them, then run this again)" >&2; BAD=1
+  fi
+fi
 [ "$BAD" -eq 0 ] || exit 1
 if [ "$CHECK" -eq 1 ]; then echo "All selected sources are clean."; exit 0; fi
 
@@ -134,8 +149,12 @@ TMP="$(mktemp -d "${TMPDIR:-/tmp}/sync-release.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 ROWS="$TMP/rows.tsv"; : > "$ROWS"
 
-repo_name() { # origin URL -> repository name
+repo_name() { # origin URL -> repository name; a repository with no remote gives its folder name
   local url; url="$(git -C "$1" remote get-url origin 2>/dev/null || true)"
+  if [ -z "$url" ]; then
+    url="$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+    url="${url%/.git}"
+  fi
   url="${url%.git}"; printf '%s' "${url##*/}"
 }
 
@@ -184,6 +203,18 @@ if wanted prompt-stack; then
   pcommit="$(git -C "$PS_REPO" rev-parse "$PS_REF^{commit}")"
   printf '%s\t%s\t%s\t%s\t%s\t%s\n' "plugins/prompt-stack/claude-plugin" "prompt-stack (Claude Code plugin)" "$(repo_name "$PS_REPO")" "$(git -C "$PS_REPO" branch --show-current)" "$pcommit" "folder $PS_DIR at that commit" >> "$VENDOR"
   echo "synced plugins/prompt-stack/claude-plugin  <-  $(repo_name "$PS_REPO")"
+fi
+
+if wanted bb-widget; then
+  bdest="$OVERLAY/extras/bb-widget"
+  mkdir -p "$bdest" "$TMP/bbwidget"
+  git -C "$BW_REPO" archive --format=tar "$BW_REF" | tar -x -C "$TMP/bbwidget"
+  keep=(--exclude .DS_Store --exclude '/Config/Signing.xcconfig' --exclude '*.xcodeproj')
+  for f in "${BW_KEEP[@]}"; do keep+=(--exclude "/$f"); done
+  rsync -a --delete "${keep[@]}" "$TMP/bbwidget/" "$bdest/"
+  bcommit="$(git -C "$BW_REPO" rev-parse "$BW_REF^{commit}")"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "extras/bb-widget" "bb Widget (iPhone app)" "$(repo_name "$BW_REPO")" "$(git -C "$BW_REPO" branch --show-current)" "$bcommit" "whole repository at that commit; ${BW_KEEP[*]} are this overlay's own" >> "$VENDOR"
+  echo "synced extras/bb-widget  <-  $(repo_name "$BW_REPO") ${bcommit:0:9}"
 fi
 
 python3 - "$OVERLAY/RELEASE_SOURCES.json" "$ROWS" "$VENDOR" "$RELEASE" "${SPEC[@]}" <<'PY'

@@ -1,0 +1,11 @@
+// Shared by every target. Your own values come from Signing.xcconfig, which you make by copying
+// Signing.example.xcconfig. Without it, xcodegen stops and says what to copy, and Xcode stops with
+// "could not find included file 'Signing.xcconfig'".
+#include "Signing.xcconfig"
+
+CODE_SIGN_STYLE = Automatic
+
+APP_BUNDLE_ID = $(BUNDLE_ID_PREFIX).bbwidget
+WIDGET_BUNDLE_ID = $(APP_BUNDLE_ID).widget
+// The one container the app and the widget share: the address and the token live here.
+SHARED_KEYCHAIN_GROUP = $(AppIdentifierPrefix)$(APP_BUNDLE_ID).shared

@@ -17,6 +17,9 @@
   answers `GET /now` and nothing else. `server.ts` starts it as a background
   service and adds the `bb duo-layout now` command. `feed.ts` builds the feed
   from bb's chat list. The plugin registers no `bb.http` route.
+- `widget-check.ts` turns the widget's setup facts into a checklist (`bb duo-layout widget`).
+- `token.ts` reads the phone token file and makes it on request (`bb duo-layout token`).
+  `WIDGET.md` is the setup guide for the phone widget.
 - `tests/` runs with `node --test` and needs no bb.
 
 bb keeps "open" and "closed" for the left side. This add-on adds only the Menu

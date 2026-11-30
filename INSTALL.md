@@ -177,6 +177,42 @@ The Console's own screens don't offer Antigravity yet. Home still asks Claude, C
 
 Remove the `antigravity` entry from the **Custom agents** setting in the ACP providers plugin's settings. The Antigravity command line and your sign-in aren't touched.
 
+## The iPhone widget (optional)
+
+bb Widget is a small iPhone app of its own that shows what bb is doing on your Mac: how many chats are working, how many need you, and the top chat. It reads one small feed from the Duo Layout plugin, and that part is off until you switch it on.
+
+### What you need
+
+- **The Duo Layout plugin**, which the installer adds with both presets.
+- **A public `https` address of your own** that forwards exactly the path `/now` to `127.0.0.1:38990` on your Mac, and nothing else. We use a Cloudflare Tunnel, and `plugins/duo-layout/WIDGET.md` has the rule. Never point a public address at bb's own port.
+- **A Mac with Xcode, `xcodegen` and your Apple ID**, to build the app. A free Apple ID works, and the app then needs a rebuild every seven days.
+
+### Set it up
+
+The Mac half, either with the installer or with the script:
+
+```sh
+bash install.sh --widget
+bash extras/bb-widget/mac-setup.sh
+```
+
+Both switch the widget portal on and make your phone token without showing it. Then, with your public address in place:
+
+```sh
+bb duo-layout widget --address https://your-address/now
+bash extras/bb-widget/phone-install.sh --team YOURTEAMID --prefix com.yourname --device "Your iPhone" --address https://your-address/now
+```
+
+The first line is a checklist: 401 without a token is right, and 404 on any other path is right. The second builds the app, installs it and saves your address and token in it. Then open bb Widget, press **Check now**, and add the widget to your home screen. The whole walk-through is `extras/bb-widget/QUICKSTART.md`.
+
+### What we tested, and what isn't there yet
+
+On my iPhone Duo on iOS 27 the phone script built the app and installed it, Check now got an answer from my Mac, and a tap on the widget opened bb, though on that first build it took me two or three taps. We fixed that, and the proof is in the simulator and not on my phone yet: on iOS 27 we tapped the real widget on the home screen 25 times at five places, on the number, on empty space, in a corner, at the edge and on the chat title, and all 25 opened the link directly, where the build before it opened none. The only public address we've run is a Cloudflare Tunnel. We haven't tested the large and the tall sizes by tapping them, an iPad, or iOS 17, and with a free Apple ID you'd need to build again every seven days.
+
+### Take it out again
+
+`bb plugin config duo-layout set widgetPortal false`, then `bb plugin reload duo-layout`, remove your public address, and delete the app from the phone.
+
 ## Appearance and optional tools
 
 A fresh install selects **Navigation: Rail**, **Thread list: NavAIgate rail** and the NavAIgate theme. These are separate settings under **Settings, Appearance**. An existing installation keeps its saved values.

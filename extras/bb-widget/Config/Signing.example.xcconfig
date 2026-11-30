@@ -1,0 +1,12 @@
+// The only file you edit to build bb Widget with your own Apple ID.
+//
+// 1. Copy this file to Config/Signing.xcconfig (same folder). That copy is ignored by git.
+// 2. Put your Apple team id after DEVELOPMENT_TEAM. Xcode shows it under
+//    Settings > Accounts > your Apple ID > the team, or developer.apple.com > Membership.
+// 3. Put a reverse domain you own (or any unique one) after BUNDLE_ID_PREFIX.
+//
+// The app becomes <prefix>.bbwidget, the widget <prefix>.bbwidget.widget, and the Keychain group
+// they share <team id>.<prefix>.bbwidget.shared. Nothing else needs editing.
+
+DEVELOPMENT_TEAM = YOURTEAMID
+BUNDLE_ID_PREFIX = com.example

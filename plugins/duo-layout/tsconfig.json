@@ -26,6 +26,8 @@
     "server.ts",
     "feed.ts",
     "portal.ts",
+    "token.ts",
+    "widget-check.ts",
     "app.tsx",
     "duo-layout.ts",
     "duo-core.ts",

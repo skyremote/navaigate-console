@@ -18,7 +18,8 @@
 //      headings and icon rows do not lift or drag under a finger. In the wide
 //      layout that also switches off the icons' long-press menu, because bb
 //      starts both from the same press. Unlocked: rows drag as on the Mac.
-//   2. The strip that resizes the chat list goes.
+//   2. The strip that resizes the chat list goes. A wide touch screen starts on
+//      the Menu, and a tab remembers the view it was left on.
 //   3. The top-left button gets a finger-sized target and steps through three
 //      views: Chats, Menu (titles, a New thread row and the first chats), Hidden.
 //   4. Helper Desk's right-hand mascot (another plugin's) is hidden.
@@ -46,6 +47,7 @@ const CHATS_ID = "duo-layout-chats";
 const RIGHT_ID = "duo-layout-rail";
 const MODE_ID = "duo-layout-mode";
 const MODE_KEY = "duo-layout:mode";
+const VIEW_KEY = "duo-layout:view";
 // The Console's chat list marks its rows draggable; bb's own list does not, so
 // fall back to any link to a chat inside the list.
 const CHAT_ROWS = '[data-testid="nav-rail-sidebar-body"] a[draggable="true"][href]';
@@ -712,12 +714,42 @@ export function installDuoLayout(signal: AbortSignal): void {
     if (railFrame !== 0) return;
     railFrame = window.requestAnimationFrame(() => {
       railFrame = 0;
-      if (phone) paintRail();
+      if (!phone) return;
+      startView();
+      paintRail();
     });
   });
   let watched: Element | null = null;
+  // A wide touch screen starts on the Menu: New thread, the first chats and every
+  // page with its title on the left, the rail on the right. A tab remembers the
+  // view it was left on, so a reload comes back to it. It waits a few seconds for
+  // bb to draw its chats and icons, so the Menu does not open empty.
+  let startDone = false;
+  let startSince = 0;
+  function startView(): void {
+    if (startDone || !phone || document.querySelector(TOGGLE) === null) return;
+    let wanted: string | null = null;
+    try {
+      wanted = window.sessionStorage.getItem(VIEW_KEY);
+    } catch {
+      wanted = null;
+    }
+    // Narrow screens keep bb's own start: the chat, with the left side closed.
+    if (wanted === "chats" || compact.matches || document.querySelector(RAIL_NAV) === null) {
+      startDone = true;
+      return;
+    }
+    if (startSince === 0) startSince = performance.now();
+    const ready = chatRows().length > 0 && railButtons().length > 0;
+    if (!ready && performance.now() - startSince < 6000) return;
+    startDone = true;
+    if (sidebarShowing() && view !== "menu") setView("menu");
+    paintRail();
+  }
+
   function watchRail(): void {
     if (!coarse.matches) return;
+    startView();
     const panel = document.querySelector(PANEL);
     if (panel !== null && panel !== watched) {
       railWatch.disconnect();
@@ -796,6 +828,11 @@ export function installDuoLayout(signal: AbortSignal): void {
 
   function setView(next: DuoView): void {
     view = next;
+    try {
+      window.sessionStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // Storage blocked: the view is not remembered across a reload.
+    }
     if (next === "menu") menuSince = performance.now();
     if (next === "menu") {
       labelRail();

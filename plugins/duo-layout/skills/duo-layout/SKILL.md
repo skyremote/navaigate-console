@@ -15,6 +15,10 @@ change.
   clock and battery (the iPhone Duo unfolded sideways) the rail sits inside that
   strip, under the clock. While the rail shows, bb's own icon column on the left
   is hidden and the chats take its room.
+- **Starts on the Menu on a wide screen.** On a wide touch screen (the iPhone Duo
+  unfolded, a tablet) bb starts on the Menu, and a tab remembers the view it was
+  left on (`duo-layout:view` in the tab's session storage). A narrow screen
+  starts on the chat with the left side closed.
 - **Phone layout switch.** The layout switches on by itself on a touch screen.
   The phone button at the foot of the rail switches it off for that device, and
   a small phone button at the bottom right brings it back. The choice is kept in
@@ -41,7 +45,10 @@ change.
 
 ## Commands
 
+- `bb duo-layout widget` prints the phone widget's setup as a checklist and names the next step. `--address https://…/now` also checks the public address (401 without a token on `/now` is right; six other paths, among them `/api/v1/threads`, must all answer 404, and a path that answers is reported as STOP because the address then reaches more than the portal). It cannot see other hostnames or tunnel rules. It never sends the token to that address. Start here when a user asks to set the widget up or says it does not work.
 - `bb duo-layout now` prints what the widget feed says. Add `--json` for the raw feed.
+- `bb duo-layout token` makes the phone token if there is none and says where it is. `--copy` puts it on the Mac's clipboard without showing it; prefer that. `--show` prints it into whatever records the output, your own chat included, so do not run it; tell the user to run it in their own terminal if they want to see the token. Never repeat a token in a reply.
+- The whole widget setup for a new user is in the plugin's `WIDGET.md`.
 - `bb plugin disable duo-layout` switches the whole add-on off. `bb plugin enable duo-layout` switches it on again.
 - `bb plugin config duo-layout set widgetPortal true` starts the widget portal. `publicUrl` sets the bb address used in widget links, and `hostLabel` names this Mac on the widget. Reload the plugin after a change.
 
