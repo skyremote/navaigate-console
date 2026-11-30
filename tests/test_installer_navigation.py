@@ -47,6 +47,17 @@ class InstallerTest(unittest.TestCase):
     def installs(self,calls):
         return [c[c.index('--plugin')+1] if '--plugin' in c else c[2] for c in calls if c[:2]==['plugin','install']]
 
+    def test_every_plugin_the_installer_names_is_in_the_repository_list(self):
+        # A stranger's "bb plugin install ... --plugin <name>" reads .bb/plugins.json.
+        root=INSTALLER.parent
+        listed={p['name']:p['source'] for p in json.loads((root/'.bb'/'plugins.json').read_text())['plugins']}
+        calls,out=self.run_installer('--edition','pro')
+        asked={c[c.index('--plugin')+1] for c in calls if c[:2]==['plugin','install'] and '--plugin' in c}
+        self.assertIn('duo-layout',asked)
+        for name in sorted(asked):
+            self.assertIn(name,listed)
+            self.assertTrue((root/listed[name]/'package.json').is_file(),name)
+
     def test_no_mods_skips_duo_layout(self):
         calls,out=self.run_installer('--no-mods')
         self.assertNotIn('duo-layout',self.installs(calls))

@@ -28,6 +28,10 @@
       "source": "./plugins/screen-share"
     },
     {
+      "name": "duo-layout",
+      "source": "./plugins/duo-layout"
+    },
+    {
       "name": "finder-links",
       "source": "./plugins/finder-links"
     },
