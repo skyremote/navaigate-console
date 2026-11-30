@@ -59,7 +59,7 @@
       "what": "bb Widget (iPhone app)",
       "sourceRepo": "bb-widget-ios",
       "branch": "main",
-      "commit": "89878189fb662fe80401fb87273b9d60cc0fd804",
+      "commit": "dd99860cd19d03f7217656ed94339c72dcaa9df3",
       "note": "whole repository at that commit; mac-setup.sh phone-install.sh QUICKSTART.md are this overlay's own"
     }
   ]

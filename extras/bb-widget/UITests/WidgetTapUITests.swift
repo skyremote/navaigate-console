@@ -7,11 +7,17 @@ import XCTest
 /// the widget, five times each, and records whether the link opened in Safari directly or went
 /// through the bb Widget app first. A second test taps again 1, 3 and 8 seconds after a first tap.
 ///
-/// Run it with the two values in the environment (they are passed on, never printed):
+/// Build first, then run with the two values in the environment (they are passed on, never
+/// printed). Building and testing in one `xcodebuild test` would write the token into the build
+/// files, so keep the two steps apart:
 ///
+///     xcodebuild build-for-testing -project BBWidget.xcodeproj -scheme BBWidgetUITests -destination '...'
 ///     TEST_RUNNER_BB_WIDGET_ADDRESS="https://your-address/now" \
 ///     TEST_RUNNER_BB_WIDGET_TOKEN="$(cat <your token file>)" \
-///     xcodebuild test -project BBWidget.xcodeproj -scheme BBWidgetUITests -destination '...'
+///     xcodebuild test-without-building -project BBWidget.xcodeproj -scheme BBWidgetUITests \
+///       -destination '...' -resultBundlePath "$TMPDIR/bb-widget-taps.xcresult"
+///
+/// Afterwards delete that result bundle and erase the simulator: both hold the token.
 ///
 /// Without them the tests are skipped. The feed must carry a link (a public bb address), else
 /// a tap has nowhere to go but the app and the test says so.

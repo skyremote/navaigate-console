@@ -93,6 +93,12 @@ without asking bb. Older numbers are fetched again.
 
 With no public address, a tap opens bb Widget.
 
+Only `https` links are ever opened. On the lock screen and iOS 17 route, bb Widget
+first offers the link to the bb app, then tries bb's own `bb://` link, then the
+browser. iOS gives a `bb://` link to whichever installed app claims that name, so
+an app other than bb that claims it would receive the project and chat ids from
+the link. It never receives your token.
+
 ## Set it up from your Mac instead of typing
 
 If pasting on the phone is awkward, start the app from the Mac that built it, with
@@ -129,10 +135,10 @@ xcodebuild build-for-testing -project BBWidget.xcodeproj -scheme BBWidgetUITests
 TEST_RUNNER_BB_WIDGET_ADDRESS="https://your-address/now" \
 TEST_RUNNER_BB_WIDGET_TOKEN="$(cat <your token file>)" \
 xcodebuild test-without-building -project BBWidget.xcodeproj -scheme BBWidgetUITests \
-  -destination 'platform=iOS Simulator,name=iPhone 17'
+  -destination 'platform=iOS Simulator,name=iPhone 17' -resultBundlePath "$TMPDIR/bb-widget-taps.xcresult"
 ```
 
-The test's result bundle (`.xcresult`) is made while the token is in the environment; delete it when you have read the results.
+Two things hold your token afterwards, so clear both when you have read the results: the result bundle (`rm -rf "$TMPDIR/bb-widget-taps.xcresult"`) and the simulator's Keychain (`xcrun simctl erase "iPhone 17"`, which wipes that simulator).
 
 Without the two values the widget tests are skipped. Your bb needs a public address, so that the feed carries links. Use a simulator you do not mind changing: the test adds a widget to its home screen and leaves it there. The results print as a table in the test log (lines starting `TAP`). `TEST_RUNNER_BB_WIDGET_TAP_REPEATS=1` makes a quicker run.
 

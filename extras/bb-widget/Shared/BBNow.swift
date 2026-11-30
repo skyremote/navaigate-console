@@ -120,10 +120,11 @@ nonisolated struct BBNow: Decodable, Equatable, Sendable {
     return trimmed.isEmpty ? nil : trimmed
   }
 
-  /// An http or https address, or nil (also for the empty string the feed sends when there is no link).
+  /// An https address, or nil (also for the empty string the feed sends when there is no link).
+  /// Nothing else is ever opened from the feed: no http, and no other scheme.
   fileprivate static func link<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> URL? {
-    guard let text = text(c, key), let url = URL(string: text), let scheme = url.scheme?.lowercased(),
-          scheme == "https" || scheme == "http", url.host != nil else { return nil }
+    guard let text = text(c, key), let url = URL(string: text), url.scheme?.lowercased() == "https",
+          url.host != nil else { return nil }
     return url
   }
 
@@ -198,7 +199,17 @@ nonisolated enum FeedProblem: Error, Equatable, Sendable {
 /// The URLError code goes to the log; the request and its token never do.
 nonisolated enum FeedTransport {
   typealias Fetch = @Sendable (URLRequest) async throws -> (Data, URLResponse)
-  static let live: Fetch = { try await URLSession.shared.data(for: $0) }
+  /// The session every request uses: no cookies or disk cache, and it never follows a redirect.
+  /// The feed address never redirects, and a redirect could carry the token on to another host.
+  static let session = makeSession()
+  static let live: Fetch = { try await session.data(for: $0) }
+
+  /// `protocols` lets a test answer the requests itself.
+  static func makeSession(protocols: [AnyClass] = []) -> URLSession {
+    let configuration = URLSessionConfiguration.ephemeral
+    if !protocols.isEmpty { configuration.protocolClasses = protocols }
+    return URLSession(configuration: configuration, delegate: RefuseRedirects(), delegateQueue: nil)
+  }
   private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "bbwidget", category: "feed")
 
   static func classify(_ error: any Error) -> FeedProblem {
@@ -224,6 +235,14 @@ nonisolated enum FeedTransport {
   private static func note(_ error: any Error, attempt: Int) {
     let code = (error as? URLError).map { String($0.code.rawValue) } ?? (error is CancellationError ? "CancellationError" : "other")
     log.notice("feed request failed, attempt \(attempt), URLError code \(code, privacy: .public)")
+  }
+}
+
+/// Answers every redirect with "do not follow". The 3xx answer itself comes back to the caller.
+nonisolated final class RefuseRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+  func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                  newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+    completionHandler(nil)
   }
 }
 
