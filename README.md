@@ -146,6 +146,7 @@ bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin dock
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin add-mcp
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin paper-slate   # bb 0.50 or later
+bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin glass         # bb 0.50 or later
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin onboarding
 # Pro preset, as well:
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin fleet
@@ -245,6 +246,11 @@ If a companion is missing, the rest still works. Its feature shows greyed out wi
 - **Going back.** The old core is still installed. Turn it on with `bb plugin enable navaigate-simple` (or `navaigate-workspace`) and choose its thread list and theme in **Settings, Appearance**; the saved values above show what you had.
 - **Your own `navaigate-skin`.** If you installed a `navaigate-skin` from another source, it is left alone, with or without `--console`.
 - **Fleet and Prompt Stack** are new plugins. An existing Pro install does not gain them by itself; add them with `bb plugin install` (see Install by hand), or run the installer with `--edition pro` (together with `--console` if you are moving over). Moving to the Console with `--console` alone installs the Console and the helpers, and adds none of the plugins you left out of 1.11.
+
+## What's new in 1.17.3
+
+- **Glass** (`glass`, bb 0.50 or later): an optional theme with two colours, Glass and Glass Purple. The sidebar, the top bar and the side panels are glass panes on a soft colour backdrop, and each page sits on a floating card. Installing it never changes your theme; pick it in **Settings > Appearance > Palette**.
+- Full notes: `docs/releases/1.17.3.md`.
 
 ## What's new in 1.17.2
 

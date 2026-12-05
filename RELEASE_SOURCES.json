@@ -1,6 +1,6 @@
 {
   "about": "Where each release plugin folder was copied from. Written by scripts/sync-release.sh; do not edit by hand.",
-  "release": "1.17.2",
+  "release": "1.17.3",
   "plugins": [
     {
       "folder": "plugins/console",
@@ -64,6 +64,13 @@
       "sourceRepo": "navaigate-bb-mods",
       "branch": "navaigate/community-release-1.17.1-theme",
       "commit": "ab8e262cd8e951fc2075c2e414e424e61a329927"
+    },
+    {
+      "folder": "plugins/glass",
+      "pluginId": "glass",
+      "sourceRepo": "navaigate-bb-mods",
+      "branch": "navaigate/community-release-1.17.3-glass",
+      "commit": "8a2f813297916cdda6767d965e19db2ba720c04d"
     },
     {
       "folder": "plugins/navmotion-skin",

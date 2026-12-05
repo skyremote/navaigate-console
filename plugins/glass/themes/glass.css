@@ -1,0 +1,1082 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap");
+/* Generated from themes/src/glass.css. Do not edit by hand. Run: python3 scripts/build-themes.py */
+
+
+/*
+  Glass - bb theme (source). Edit this file, then run: python3 scripts/build-themes.py
+  Frosted panels over a soft painted backdrop. Light mode is warm cream and sky. Dark mode is deep navy,
+  teal and ember. One theme, both modes: bb picks light or dark as usual.
+
+  How it is built:
+  - The backdrop (--glass-wall) is painted on <body>, fixed to the window.
+  - Sidebar, top bar, chat box and the sidebar cards are translucent (glass).
+  - Each page sits on a floating card that is flat and solid, so small grey
+    text stays clear. The backdrop shows all round the card.
+  - Colour TOKENS stay opaque. Translucency is applied by selector only, so
+    inline visuals, menus, dialogs and other plugins keep solid surfaces.
+  - In a normal window the backdrop is painted. In a see-through window the
+    window itself is see-through (see the Glass window block at the end).
+
+  Built on a full copy of Paper and Slate v1 (inks, fonts, terminal palette,
+  micro-interactions). Every text ink clears 4.5:1 on the glass over the
+  lightest and darkest part of the backdrop (checked 5 December 2026).
+*/
+
+:root,
+.light {
+  --canvas: #f5f3ef;
+  --ink: #141413;
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: #fdfcfa;
+  --card-foreground: var(--ink);
+  --popover: #fefdfb;
+  --popover-foreground: var(--ink);
+
+  --primary: #141413;
+  --primary-foreground: #f3f2ed;
+  --ring: #2c50c0;
+  --sidebar-ring: #2c50c0;
+  --surface-selected: #e6e2d8;
+  --surface-selected-border: #c7c3b3;
+
+  --sidebar: #f8f5ef;
+  --sidebar-foreground: #141413;
+  --sidebar-accent: #e9e5dc;
+  --sidebar-accent-foreground: #141413;
+  --sidebar-border: #ddd8cc;
+  --border: #dcd9cb;
+  --border-hairline: #e6e3d8;
+  --border-seam: #dcd9cb;
+  --input: #7c796d;
+  --muted: #edeae3;
+  --secondary: #edeae3;
+  --secondary-foreground: #141413;
+  --accent: #e9e6dc;
+  --accent-foreground: #141413;
+  --state-hover: #e9e6dc;
+  --state-active: #dedbcf;
+  --surface-raised: #fdfcf9;
+  --surface-raised-solid: #fdfcf9;
+  --surface-recessed: #edeae3;
+  --surface-recessed-solid: #edeae3;
+  --surface-recessed-soft-solid: #f1eee8;
+
+  --muted-foreground: #5a5850;
+  --subtle-foreground: #5a5850;
+  --readback-foreground: #5a5850;
+
+  --destructive: #c4302a;
+  --destructive-foreground: #ffffff;
+  --destructive-text: #b3261b;
+  --warning: #b4500f;
+  --warning-text: #9a4208;
+  --attention: #2c50c0;
+  --attention-foreground: #ffffff;
+  --success: #1c6636;
+  --success-foreground: #1c6636;
+  --diff-added: #1c6636;
+  --diff-removed: #b3261b;
+  --pr-merged: #63498f;
+  --file-accent: #2c50c0;
+  --timeline-accent: #6a675e;
+  --sidebar-search-match: #dbe2f7;
+
+  --radius: 0.75rem;
+  --shadow-sm: 0 1px 2px rgb(60 50 20 / 0.06);
+  --shadow-md: 0 1px 2px rgb(60 50 20 / 0.05), 0 10px 28px rgb(60 50 20 / 0.08);
+  --shadow-lg: 0 18px 52px rgb(60 50 20 / 0.16);
+
+  /* Type: Inter for the interface, Inter Tight for titles and figures, Plex Mono for code */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Inter Tight", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "SF Mono", Menlo, monospace;
+  --font-terminal: "IBM Plex Mono", "SF Mono", Menlo, monospace;
+
+  /* Spacing: the 4px grid */
+  --spacing: 0.25rem;
+
+  /* Terminal palette, carried over from the NavAIgate theme */
+  --ansi-0: #202225;  --ansi-8: #6c665c;
+  --ansi-1: #b42318;  --ansi-9: #d9534a;
+  --ansi-2: #1f7a4d;  --ansi-10: #3f9a6b;
+  --ansi-3: #a16207;  --ansi-11: #ca8a04;
+  --ansi-4: #2c50c0;  --ansi-12: #5b7fff;
+  --ansi-5: #7a5c8a;  --ansi-13: #9a7aa8;
+  --ansi-6: #4f7a6e;  --ansi-14: #6f9a8d;
+  --ansi-7: #dedbd1;  --ansi-15: #fbfaf8;
+  --ansi-bg-fg-0: #fbfaf8; --ansi-bg-fg-1: #fbfaf8; --ansi-bg-fg-2: #fbfaf8; --ansi-bg-fg-3: #fbfaf8;
+  --ansi-bg-fg-4: #fbfaf8; --ansi-bg-fg-5: #fbfaf8; --ansi-bg-fg-6: #fbfaf8; --ansi-bg-fg-7: #202225;
+  --ansi-bg-fg-8: #fbfaf8; --ansi-bg-fg-9: #202225; --ansi-bg-fg-10: #202225; --ansi-bg-fg-11: #202225;
+  --ansi-bg-fg-12: #202225; --ansi-bg-fg-13: #202225; --ansi-bg-fg-14: #202225; --ansi-bg-fg-15: #202225;
+}
+
+.dark {
+  --canvas: #13151b;
+  --ink: #f3f4f6;
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: #22242c;
+  --card-foreground: var(--ink);
+  --popover: #262932;
+  --popover-foreground: var(--ink);
+
+  --primary: #f3f4f6;
+  --primary-foreground: #1f2023;
+  --ring: #a3b0f2;
+  --sidebar-ring: #a3b0f2;
+  --surface-selected: #30364a;
+  --surface-selected-border: #4d5266;
+
+  --sidebar: #181b29;
+  --sidebar-foreground: #f3f4f6;
+  --sidebar-accent: #262a3a;
+  --sidebar-accent-foreground: #f3f4f6;
+  --sidebar-border: #2b2f3d;
+  --border: #373a46;
+  --border-hairline: #2b2e39;
+  --border-seam: #2f323d;
+  --input: #8a8d98;
+  --muted: #22242c;
+  --secondary: #22242c;
+  --secondary-foreground: #f3f4f6;
+  --accent: #262932;
+  --accent-foreground: #f3f4f6;
+  --state-hover: #262932;
+  --state-active: #30333e;
+  --surface-raised: #2b2e38;
+  --surface-raised-solid: #2b2e38;
+  --surface-recessed: #0f1116;
+  --surface-recessed-solid: #0f1116;
+  --surface-recessed-soft-solid: #111319;
+
+  --muted-foreground: #b0b3bc;
+  --subtle-foreground: #a9acb5;
+  --readback-foreground: #b0b3bc;
+
+  --destructive: #f0625f;
+  --destructive-foreground: #1f2023;
+  --destructive-text: #ff8f8a;
+  --warning: #f0a04b;
+  --warning-text: #f3aa5c;
+  --attention: #8b9ade;
+  --attention-foreground: #14151a;
+  --success: #a2d542;
+  --success-foreground: #a2d542;
+  --diff-added: #a2d542;
+  --diff-removed: #ff8f8a;
+  --pr-merged: #c1b0ea;
+  --file-accent: #a3b0f2;
+  --timeline-accent: #a9acb5;
+  --sidebar-search-match: #2f3a66;
+
+  /* A bright top edge on raised things, as light catches a card */
+  --shadow-sm: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px rgb(0 0 0 / 0.32);
+  --shadow-lg: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 52px rgb(0 0 0 / 0.5);
+
+  --ansi-0: #1a1a1e;  --ansi-8: #5c5c66;
+  --ansi-1: #f0907f;  --ansi-9: #f4a99b;
+  --ansi-2: #5fcf94;  --ansi-10: #86dcae;
+  --ansi-3: #e2c044;  --ansi-11: #f0d675;
+  --ansi-4: #6b8cff;  --ansi-12: #9bb1ff;
+  --ansi-5: #b79ac4;  --ansi-13: #cfb8d9;
+  --ansi-6: #8fbfb0;  --ansi-14: #b1d6ca;
+  --ansi-7: #d4d4d8;  --ansi-15: #f4f2ec;
+  --ansi-bg-fg-0: #f4f2ec; --ansi-bg-fg-8: #f4f2ec;
+  --ansi-bg-fg-1: #131315; --ansi-bg-fg-2: #131315; --ansi-bg-fg-3: #131315; --ansi-bg-fg-4: #131315;
+  --ansi-bg-fg-5: #131315; --ansi-bg-fg-6: #131315; --ansi-bg-fg-7: #131315; --ansi-bg-fg-9: #131315;
+  --ansi-bg-fg-10: #131315; --ansi-bg-fg-11: #131315; --ansi-bg-fg-12: #131315; --ansi-bg-fg-13: #131315;
+  --ansi-bg-fg-14: #131315; --ansi-bg-fg-15: #131315;
+}
+
+/* Tabular figures across the interface, so counts and times line up */
+body {
+  font-feature-settings: "tnum" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ------------------------------------------------------------------------
+   Micro-interactions on bb's own controls (theme-level, no behaviour change).
+   One easing curve, short durations, no overshoot.
+   ------------------------------------------------------------------------ */
+
+/* Reasoning effort picker in the model menu: a pill segmented control */
+[role="radiogroup"][aria-label="Reasoning"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 1px;
+  padding: 2px;
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: 14px;
+  background: var(--muted);
+}
+[role="radiogroup"][aria-label="Reasoning"] [role="radio"] {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  border-radius: 999px;
+  transition: color 160ms cubic-bezier(.16, 1, .3, 1), background-color 160ms cubic-bezier(.16, 1, .3, 1), transform 160ms cubic-bezier(.16, 1, .3, 1);
+}
+[role="radiogroup"][aria-label="Reasoning"] [role="radio"]:hover { color: var(--foreground); }
+[role="radiogroup"][aria-label="Reasoning"] [role="radio"]:active { transform: scale(.97); }
+[role="radiogroup"][aria-label="Reasoning"] [role="radio"][aria-checked="true"] {
+  background: var(--foreground);
+  color: var(--background);
+  font-weight: 500;
+}
+
+/* Voice pill: the mic idles as a quiet round button and, while listening,
+   stretches into a blue pill with three moving bars. */
+button[aria-label="Start voice input"] {
+  border-radius: 999px;
+  transition: transform 160ms cubic-bezier(.16, 1, .3, 1), background-color 160ms cubic-bezier(.16, 1, .3, 1);
+}
+button[aria-label="Start voice input"]:hover { background: var(--accent); }
+button[aria-label*="voice input"]:not([aria-label="Start voice input"]),
+button[aria-label*="voice"][aria-pressed="true"] {
+  position: relative;
+  min-width: 64px;
+  border-radius: 999px;
+  background: var(--attention) !important;
+  color: var(--attention-foreground) !important;
+  animation: nav-pill-in 240ms cubic-bezier(.16, 1, .3, 1);
+}
+button[aria-label*="voice input"]:not([aria-label="Start voice input"])::after,
+button[aria-label*="voice"][aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 14px;
+  height: 12px;
+  margin-top: -6px;
+  background:
+    linear-gradient(currentColor, currentColor) 0 50% / 2px 40% no-repeat,
+    linear-gradient(currentColor, currentColor) 6px 50% / 2px 90% no-repeat,
+    linear-gradient(currentColor, currentColor) 12px 50% / 2px 55% no-repeat;
+  animation: nav-bars 900ms ease-in-out infinite;
+}
+@keyframes nav-pill-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes nav-bars {
+  0%, 100% { background-size: 2px 40%, 2px 90%, 2px 55%; }
+  33% { background-size: 2px 90%, 2px 45%, 2px 80%; }
+  66% { background-size: 2px 60%, 2px 70%, 2px 35%; }
+}
+
+/* A small press on composer and footer buttons */
+[data-follow-up-composer-footer] button,
+button[data-promptbox-submit-action],
+button[aria-label^="Provider, model"] {
+  transition: transform 120ms cubic-bezier(.16, 1, .3, 1);
+}
+[data-follow-up-composer-footer] button:active,
+button[data-promptbox-submit-action]:active,
+button[aria-label^="Provider, model"]:active,
+button[aria-label="Start voice input"]:active { transform: scale(.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  button[aria-label*="voice"]::after,
+  button[aria-label*="voice input"] { animation: none !important; }
+}
+
+/* ------------------------------------------------------------------------
+   Paper and Slate polish. Small on purpose: selection, titles, and menus on
+   a mouse. Touch menus are left to bb (or a touch-menu plugin), so these rules are
+   for fine pointers only and the two never stack.
+   ------------------------------------------------------------------------ */
+
+::selection { background: color-mix(in srgb, var(--attention) 26%, transparent); }
+
+[data-markdown-preview] :is(h1, h2, h3) { letter-spacing: -0.015em; }
+
+@media (pointer: fine) {
+  /* Menus: a glass card that grows from where it was opened. Glass is a
+     deliberate departure from the matte look of the Console theme. */
+  [data-radix-menu-content][role="menu"] {
+    border-radius: 14px;
+    padding: 5px;
+    border-color: color-mix(in srgb, var(--foreground) 10%, transparent);
+    background: color-mix(in srgb, var(--popover) 82%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(24px) saturate(170%);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent),
+      var(--shadow-lg);
+    transform-origin: var(
+      --radix-context-menu-content-transform-origin,
+      var(--radix-dropdown-menu-content-transform-origin, center)
+    );
+  }
+  [data-radix-menu-content][role="menu"][data-state="open"] {
+    animation:
+      ps-menu-in 260ms cubic-bezier(0.2, 0, 0, 1) backwards,
+      ps-fade 140ms ease-out backwards;
+  }
+  [data-radix-menu-content][role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]) {
+    border-radius: 9px;
+  }
+}
+@keyframes ps-menu-in { from { transform: scale(0.94); } }
+@keyframes ps-fade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-radix-menu-content][role="menu"][data-state="open"] { animation: ps-fade 120ms ease-out backwards; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  [data-radix-menu-content][role="menu"] {
+    background: var(--popover);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+
+/* ------------------------------------------------------------------------
+   Glass layer v3 (5 December 2026). Tokens above stay opaque. Everything
+   translucent is below.
+
+   Layout:
+   - A colourful backdrop fills the whole window (painted once, on <body>).
+   - The sidebar and the top bar are glass on that backdrop.
+   - Each page sits on a floating card ("undocked"): a gap on the left, top
+     and right, rounded top corners, the backdrop visible all round it.
+   - The chat column is wider (up to 1280px).
+
+   Speed rules (v2 was slow, measured 5 December 2026). Do not break these:
+   - No backdrop-filter on anything that scrolls. The backdrop is a smooth gradient, so a blur
+     changes nothing on screen and costs a lot.
+   - No background-attachment: fixed.
+   - The page card is a flat opaque colour (--background). The band behind
+     the chat box is bb's own, the same colour, so there is nothing to match.
+   - The chat column width is fluid (max 1280px). Do not use breakpoint
+     steps: they measured twice as slow on resize.
+   - The old macOS blur method (Electron "vibrancy") was tested and dropped:
+     it made window resizing jerky and showed almost nothing over dark
+     windows. A native see-through window measured as fast as a solid window.
+   ------------------------------------------------------------------------ */
+:root,
+.light {
+  --glass-wall:
+    radial-gradient(62% 58% at 8% 4%, #f7e3b4 0%, transparent 70%),
+    radial-gradient(58% 62% at 82% 26%, #a9c8e8 0%, transparent 72%),
+    radial-gradient(64% 54% at 62% 104%, #b39a84 0%, transparent 75%),
+    radial-gradient(52% 52% at 2% 98%, #ecc3ab 0%, transparent 70%),
+    #e4dcd2;
+  --glass-side: rgb(255 255 255 / 0.52);
+  --glass-card: rgb(255 255 255 / 0.62);
+  --glass-edge: rgb(255 255 255 / 0.80);
+  --glass-seam: rgb(60 50 20 / 0.10);
+  --glass-hi: inset 0 1px 0 rgb(255 255 255 / 0.85);
+  --glass-lift: 0 1px 3px rgb(60 50 20 / 0.10);
+}
+.dark {
+  --glass-wall:
+    radial-gradient(62% 58% at 8% 4%, #34509a 0%, transparent 70%),
+    radial-gradient(58% 62% at 82% 26%, #14707e 0%, transparent 72%),
+    radial-gradient(64% 54% at 62% 104%, #86412a 0%, transparent 75%),
+    radial-gradient(52% 52% at 2% 98%, #5b3277 0%, transparent 70%),
+    #0d111c;
+  --glass-side: rgb(16 18 26 / 0.44);
+  --glass-card: rgb(255 255 255 / 0.06);
+  --glass-edge: rgb(255 255 255 / 0.14);
+  --glass-seam: rgb(255 255 255 / 0.10);
+  --glass-hi: inset 0 1px 0 rgb(255 255 255 / 0.10);
+  --glass-lift: 0 1px 3px rgb(0 0 0 / 0.40);
+}
+
+/* The backdrop, painted once behind everything */
+body.bb-app-shell { background: var(--glass-wall); }
+.bb-app-shell main[data-sidebar="inset"] { background: transparent; }
+
+/* The page's top bar is found by its content row, not by a colour class: the
+   desktop app's top bar carries no `bg-surface-scrim` class, so a rule keyed
+   on that class matched in the browser and never in the app (found 5 December
+   2026: no page card and no light mode on chat pages in the app). */
+/* Top bar: straight on the backdrop */
+.bb-app-shell main[data-sidebar="inset"] header:has(> [data-testid="app-page-header-content-row"]) {
+  background: transparent;
+  border-bottom-color: transparent;
+}
+
+/* The floating page card: whatever follows the top bar. Flat and opaque. */
+.bb-app-shell main[data-sidebar="inset"] header:has(> [data-testid="app-page-header-content-row"]) ~ :is(div, main),
+.bb-app-shell main[data-sidebar="inset"] [data-panel-id="root-compose-main-panel"] > [data-split-pane-id] {
+  margin: 4px 12px 0;
+  border: 1px solid var(--glass-edge);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  background: var(--background);
+  box-shadow: var(--glass-lift);
+  overflow: clip;
+}
+.bb-app-shell main[data-sidebar="inset"] [data-panel-id="root-compose-main-panel"] > [data-split-pane-id] {
+  margin-top: 12px;
+}
+
+/* Use the card's width: a wider chat column. Fluid on purpose: measured on
+   an Apple silicon Mac (5 December 2026), a fluid width resizes as smoothly as bb's own
+   760px, and fixed steps resize about twice as slowly. */
+.bb-app-shell [data-thread-window] .max-w-\[760px\] { max-width: min(100%, 1280px); }
+
+/* Phone and narrow windows: the sidebar sits underneath the page there, so
+   the page is solid and flush. */
+@media (max-width: 767px) {
+  .bb-app-shell main[data-sidebar="inset"] { background: var(--background); }
+  .bb-app-shell main[data-sidebar="inset"] header:has(> [data-testid="app-page-header-content-row"]) ~ :is(div, main),
+  .bb-app-shell main[data-sidebar="inset"] [data-panel-id="root-compose-main-panel"] > [data-split-pane-id] {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* Sidebar: the see-through panel */
+.bb-app-shell [data-sidebar="panel"] {
+  /* !important: the desktop app window ("framed") sets this panel transparent
+     with a stronger rule, which would leave sidebar text on the raw backdrop. */
+  background: var(--glass-side) !important;
+  border-color: var(--glass-seam);
+}
+.bb-app-shell [data-sidebar="panel"] [data-sidebar="sidebar"],
+.bb-app-shell [data-sidebar="panel"] [data-sidebar="content"],
+.bb-app-shell [data-sidebar="panel"] .bg-surface-recessed {
+  background: transparent;
+}
+@media (max-width: 767px) {
+  /* On a phone the sidebar slides over the page: make it nearly solid. */
+  .bb-app-shell [data-sidebar="panel"] { background: color-mix(in srgb, var(--sidebar) 94%, transparent) !important; }
+}
+
+/* Glass cards: the chat box, the cache clock, and the cards in the sidebar */
+.bb-app-shell form[data-promptbox].bg-background,
+.bb-app-shell [data-bb-plugin="cache-clock"] > section,
+.bb-app-shell [data-sidebar="panel"] .bg-card {
+  background: var(--glass-card);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-hi), var(--glass-lift);
+}
+.bb-app-shell form[data-promptbox].bg-background { background: var(--card); }
+.bb-app-shell [data-sidebar="panel"] [data-nav-part="machine-tile"]:not([data-active="true"]) {
+  box-shadow: var(--glass-hi);
+}
+
+/* The desktop app wraps everything in a frame (data-framed) that paints the
+   sidebar colour over the whole window, and gives the sidebar body its own
+   solid card. Both must be clear, or nothing behind them shows. Found in the
+   real app on 5 December 2026: the browser layout has neither. */
+.bb-app-shell [data-testid="app-layout-root"][data-framed] {
+  background: transparent !important;
+  background-image: none !important;
+}
+.bb-app-shell [data-sidebar="panel"] [data-sidebar="collapsible-body"] { background: transparent !important; }
+
+.bb-app-shell [data-testid="app-layout-root"][data-framed] [data-sidebar="inset-edge"] { display: none; }
+
+/* Panels that open beside the page (the right-hand panel and its tabs) are
+   glass panes, the same as the sidebar. */
+.bb-app-shell [data-surface-tone="sidebar"] {
+  background: var(--glass-side) !important;
+  border-color: var(--glass-seam);
+}
+.bb-app-shell [data-surface-tone="sidebar"] .bg-sidebar { background: transparent; }
+@media (max-width: 767px) {
+  .bb-app-shell [data-surface-tone="sidebar"] { background: color-mix(in srgb, var(--sidebar) 94%, transparent) !important; }
+}
+
+/* Things that float above the page (model picker, command palette, pop-up
+   panels) are frosted glass. These are small and short-lived, so the blur is
+   cheap here. It is the only place a blur filter is allowed in a normal
+   window. */
+[data-bb-portaled-overlay]:is(.bg-popover, .bg-background) {
+  background: color-mix(in srgb, var(--popover) 72%, transparent);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  backdrop-filter: blur(26px) saturate(170%);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-hi), var(--shadow-lg);
+}
+[data-bb-portaled-overlay][data-testid="command-palette"] .bg-background { background: transparent; }
+
+/* ---- Glass window: a see-through macOS window. Such an app marks <html> with
+   data-glass-native. The painted backdrop turns off, so the real desktop
+   shows through the sidebar, the top bar and the gaps round the page card.
+   Every surface is glass here: sidebar, top bar, side panels, the page
+   card and the cards on it. ---- */
+html[data-glass-native] { background: transparent !important; }
+/* --glass-tint is a colour wash over the whole glass window. Plain Glass has
+   none. Colour variants (Glass Purple) set it. */
+html[data-glass-native] body.bb-app-shell { background: var(--glass-tint, transparent) !important; }
+html[data-glass-native]:root,
+html[data-glass-native].light {
+  --glass-side: rgb(255 255 255 / 0.22);   /* sidebar and side panels */
+  --glass-page: rgb(252 251 249 / 0.62);   /* the page card: THE DIAL. Lower = more see-through. */
+  --glass-card-n: rgb(255 255 255 / 0.50); /* cards on the page */
+}
+html[data-glass-native].dark {
+  --glass-side: rgb(10 12 18 / 0.22);
+  --glass-page: rgb(14 15 20 / 0.58);
+  --glass-card-n: rgb(255 255 255 / 0.06);
+}
+
+/* One glass sheet:
+   1. Nothing is a solid panel. Surfaces differ by density, never by colour.
+   2. Three densities: pane (lightest), page (medium), raised (cards, inputs,
+      hover and selected rows: brighter than what they sit on).
+   3. Edges are a bright hairline rim, not a dark border.
+   4. Floating things (menus, palette, pop-ups) are frosted.
+   5. Text stays fully opaque.
+   These scoped tokens deliver 2 and 3 everywhere, plugin pages included. bb
+   keeps "-solid" token variants for the places that need opacity. */
+html[data-glass-native] body.bb-app-shell {
+  --accent: rgb(255 255 255 / 0.55);
+  --state-hover: rgb(255 255 255 / 0.50);
+  --state-active: rgb(255 255 255 / 0.70);
+  --sidebar-accent: rgb(255 255 255 / 0.62);
+  --surface-selected: rgb(255 255 255 / 0.70);
+  --surface-selected-border: rgb(255 255 255 / 0.90);
+  --muted: rgb(255 255 255 / 0.40);
+  --secondary: rgb(255 255 255 / 0.45);
+  --surface-raised: rgb(255 255 255 / 0.60);
+  --surface-recessed: rgb(40 35 20 / 0.06);
+  --border: rgb(40 35 20 / 0.14);
+  --border-hairline: rgb(40 35 20 / 0.08);
+  --border-seam: rgb(40 35 20 / 0.10);
+  --sidebar-border: rgb(40 35 20 / 0.10);
+}
+html[data-glass-native].dark body.bb-app-shell {
+  --accent: rgb(255 255 255 / 0.09);
+  --state-hover: rgb(255 255 255 / 0.08);
+  --state-active: rgb(255 255 255 / 0.13);
+  --sidebar-accent: rgb(255 255 255 / 0.11);
+  --surface-selected: rgb(255 255 255 / 0.13);
+  --surface-selected-border: rgb(255 255 255 / 0.22);
+  --muted: rgb(255 255 255 / 0.07);
+  --secondary: rgb(255 255 255 / 0.08);
+  --surface-raised: rgb(255 255 255 / 0.10);
+  --surface-recessed: rgb(0 0 0 / 0.18);
+  --border: rgb(255 255 255 / 0.14);
+  --border-hairline: rgb(255 255 255 / 0.09);
+  --border-seam: rgb(255 255 255 / 0.10);
+  --sidebar-border: rgb(255 255 255 / 0.10);
+}
+
+/* The page card is glass too. */
+html[data-glass-native] .bb-app-shell main[data-sidebar="inset"] header:has(> [data-testid="app-page-header-content-row"]) ~ :is(div, main),
+html[data-glass-native] .bb-app-shell main[data-sidebar="inset"] [data-panel-id="root-compose-main-panel"] > [data-split-pane-id] {
+  background: var(--glass-page);
+}
+/* Cards inside pages (settings, home, Kanban, plugin pages) become glass
+   cards. A scoped token, so plugin pages follow without their own rules.
+   Never scope --background this way: selected chips use it as a text colour. */
+html[data-glass-native] .bb-app-shell main[data-sidebar="inset"] { --card: var(--glass-card-n); }
+
+/* The dock behind the chat box, and everything that floats (menus, model
+   picker, command palette). In a see-through window a blur filter does NOT
+   hide what is behind it (tested 5 December 2026: chat text stayed readable
+   through a blurred menu). So these are dense instead: the dock is solid and
+   the floating panels are nearly solid. No blur filter in this window. */
+/* The dock keeps bb's own solid band and fade: at 86% the chat text still
+   showed through it as a ghost. */
+html[data-glass-native] [data-bb-portaled-overlay]:is(.bg-popover, .bg-background),
+html[data-glass-native] [data-radix-menu-content][role="menu"] {
+  background: color-mix(in srgb, var(--popover) 97%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (max-width: 767px) {
+  html[data-glass-native] .bb-app-shell main[data-sidebar="inset"] header:has(> [data-testid="app-page-header-content-row"]) ~ :is(div, main),
+  html[data-glass-native] .bb-app-shell main[data-sidebar="inset"] [data-panel-id="root-compose-main-panel"] > [data-split-pane-id] { background: var(--background); }
+  html[data-glass-native] .bb-app-shell main[data-sidebar="inset"] { --card: initial; }
+  html[data-glass-native] .bb-app-shell [data-scroll-footer] > .bg-background { background: var(--background); }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  body.bb-app-shell { background: var(--background); }
+  .bb-app-shell [data-sidebar="panel"] { background: var(--sidebar) !important; }
+  .bb-app-shell [data-sidebar="panel"] .bg-card { background: var(--card); }
+  html[data-glass-native] body.bb-app-shell { background: var(--background) !important; }
+  .bb-app-shell [data-surface-tone="sidebar"] { background: var(--sidebar) !important; }
+  [data-bb-portaled-overlay]:is(.bg-popover, .bg-background) { background: var(--popover); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html[data-glass-native] .bb-app-shell main[data-sidebar="inset"] { --card: initial; }
+  html[data-glass-native] .bb-app-shell main[data-sidebar="inset"] header:has(> [data-testid="app-page-header-content-row"]) ~ :is(div, main),
+  html[data-glass-native] .bb-app-shell [data-scroll-footer] > .bg-background { background: var(--background); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+
+/* ------------------------------------------------------------------------
+   GENERATED by scripts/build-themes.py. Do not edit by hand.
+   Chrome follows the Mac. When bb's mode and the Mac's appearance differ,
+   everything outside the page card takes the Mac's mode (so its text is
+   readable on the glass), and the page card keeps bb's mode.
+   ------------------------------------------------------------------------ */
+@media (prefers-color-scheme: dark) {
+  html[data-glass-native]:not(.dark) .bb-app-shell [data-testid="app-layout-root"] {
+    --canvas: #13151b;
+    --ink: #f3f4f6;
+    --background: var(--canvas);
+    --foreground: var(--ink);
+    --card: #22242c;
+    --card-foreground: var(--ink);
+    --popover: #262932;
+    --popover-foreground: var(--ink);
+
+    --primary: #f3f4f6;
+    --primary-foreground: #1f2023;
+    --ring: #a3b0f2;
+    --sidebar-ring: #a3b0f2;
+    --surface-selected: #30364a;
+    --surface-selected-border: #4d5266;
+
+    --sidebar: #181b29;
+    --sidebar-foreground: #f3f4f6;
+    --sidebar-accent: #262a3a;
+    --sidebar-accent-foreground: #f3f4f6;
+    --sidebar-border: #2b2f3d;
+    --border: #373a46;
+    --border-hairline: #2b2e39;
+    --border-seam: #2f323d;
+    --input: #8a8d98;
+    --muted: #22242c;
+    --secondary: #22242c;
+    --secondary-foreground: #f3f4f6;
+    --accent: #262932;
+    --accent-foreground: #f3f4f6;
+    --state-hover: #262932;
+    --state-active: #30333e;
+    --surface-raised: #2b2e38;
+    --surface-raised-solid: #2b2e38;
+    --surface-recessed: #0f1116;
+    --surface-recessed-solid: #0f1116;
+    --surface-recessed-soft-solid: #111319;
+
+    --muted-foreground: #b0b3bc;
+    --subtle-foreground: #a9acb5;
+    --readback-foreground: #b0b3bc;
+
+    --destructive: #f0625f;
+    --destructive-foreground: #1f2023;
+    --destructive-text: #ff8f8a;
+    --warning: #f0a04b;
+    --warning-text: #f3aa5c;
+    --attention: #8b9ade;
+    --attention-foreground: #14151a;
+    --success: #a2d542;
+    --success-foreground: #a2d542;
+    --diff-added: #a2d542;
+    --diff-removed: #ff8f8a;
+    --pr-merged: #c1b0ea;
+    --file-accent: #a3b0f2;
+    --timeline-accent: #a9acb5;
+    --sidebar-search-match: #2f3a66;
+
+    /* A bright top edge on raised things, as light catches a card */
+    --shadow-sm: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px rgb(0 0 0 / 0.32);
+    --shadow-lg: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 52px rgb(0 0 0 / 0.5);
+
+    --ansi-0: #1a1a1e;  --ansi-8: #5c5c66;
+    --ansi-1: #f0907f;  --ansi-9: #f4a99b;
+    --ansi-2: #5fcf94;  --ansi-10: #86dcae;
+    --ansi-3: #e2c044;  --ansi-11: #f0d675;
+    --ansi-4: #6b8cff;  --ansi-12: #9bb1ff;
+    --ansi-5: #b79ac4;  --ansi-13: #cfb8d9;
+    --ansi-6: #8fbfb0;  --ansi-14: #b1d6ca;
+    --ansi-7: #d4d4d8;  --ansi-15: #f4f2ec;
+    --ansi-bg-fg-0: #f4f2ec; --ansi-bg-fg-8: #f4f2ec;
+    --ansi-bg-fg-1: #131315; --ansi-bg-fg-2: #131315; --ansi-bg-fg-3: #131315; --ansi-bg-fg-4: #131315;
+    --ansi-bg-fg-5: #131315; --ansi-bg-fg-6: #131315; --ansi-bg-fg-7: #131315; --ansi-bg-fg-9: #131315;
+    --ansi-bg-fg-10: #131315; --ansi-bg-fg-11: #131315; --ansi-bg-fg-12: #131315; --ansi-bg-fg-13: #131315;
+    --ansi-bg-fg-14: #131315; --ansi-bg-fg-15: #131315;
+    --glass-wall:
+    radial-gradient(62% 58% at 8% 4%, #34509a 0%, transparent 70%),
+    radial-gradient(58% 62% at 82% 26%, #14707e 0%, transparent 72%),
+    radial-gradient(64% 54% at 62% 104%, #86412a 0%, transparent 75%),
+    radial-gradient(52% 52% at 2% 98%, #5b3277 0%, transparent 70%),
+    #0d111c;
+    --glass-side: rgb(16 18 26 / 0.44);
+    --glass-card: rgb(255 255 255 / 0.06);
+    --glass-edge: rgb(255 255 255 / 0.14);
+    --glass-seam: rgb(255 255 255 / 0.10);
+    --glass-hi: inset 0 1px 0 rgb(255 255 255 / 0.10);
+    --glass-lift: 0 1px 3px rgb(0 0 0 / 0.40);
+    --glass-side: rgb(10 12 18 / 0.22);
+    --glass-page: rgb(14 15 20 / 0.58);
+    --glass-card-n: rgb(255 255 255 / 0.06);
+    --accent: rgb(255 255 255 / 0.09);
+    --state-hover: rgb(255 255 255 / 0.08);
+    --state-active: rgb(255 255 255 / 0.13);
+    --sidebar-accent: rgb(255 255 255 / 0.11);
+    --surface-selected: rgb(255 255 255 / 0.13);
+    --surface-selected-border: rgb(255 255 255 / 0.22);
+    --muted: rgb(255 255 255 / 0.07);
+    --secondary: rgb(255 255 255 / 0.08);
+    --surface-raised: rgb(255 255 255 / 0.10);
+    --surface-recessed: rgb(0 0 0 / 0.18);
+    --border: rgb(255 255 255 / 0.14);
+    --border-hairline: rgb(255 255 255 / 0.09);
+    --border-seam: rgb(255 255 255 / 0.10);
+    --sidebar-border: rgb(255 255 255 / 0.10);
+    color: var(--foreground);
+    color-scheme: dark;
+  }
+  html[data-glass-native]:not(.dark) .bb-app-shell main[data-sidebar="inset"] :is(header:has(> [data-testid="app-page-header-content-row"]) ~ :is(div, main), [data-panel-id="root-compose-main-panel"] > [data-split-pane-id]) {
+    --canvas: #f5f3ef;
+    --ink: #141413;
+    --background: var(--canvas);
+    --foreground: var(--ink);
+    --card: #fdfcfa;
+    --card-foreground: var(--ink);
+    --popover: #fefdfb;
+    --popover-foreground: var(--ink);
+
+    --primary: #141413;
+    --primary-foreground: #f3f2ed;
+    --ring: #2c50c0;
+    --sidebar-ring: #2c50c0;
+    --surface-selected: #e6e2d8;
+    --surface-selected-border: #c7c3b3;
+
+    --sidebar: #f8f5ef;
+    --sidebar-foreground: #141413;
+    --sidebar-accent: #e9e5dc;
+    --sidebar-accent-foreground: #141413;
+    --sidebar-border: #ddd8cc;
+    --border: #dcd9cb;
+    --border-hairline: #e6e3d8;
+    --border-seam: #dcd9cb;
+    --input: #7c796d;
+    --muted: #edeae3;
+    --secondary: #edeae3;
+    --secondary-foreground: #141413;
+    --accent: #e9e6dc;
+    --accent-foreground: #141413;
+    --state-hover: #e9e6dc;
+    --state-active: #dedbcf;
+    --surface-raised: #fdfcf9;
+    --surface-raised-solid: #fdfcf9;
+    --surface-recessed: #edeae3;
+    --surface-recessed-solid: #edeae3;
+    --surface-recessed-soft-solid: #f1eee8;
+
+    --muted-foreground: #5a5850;
+    --subtle-foreground: #5a5850;
+    --readback-foreground: #5a5850;
+
+    --destructive: #c4302a;
+    --destructive-foreground: #ffffff;
+    --destructive-text: #b3261b;
+    --warning: #b4500f;
+    --warning-text: #9a4208;
+    --attention: #2c50c0;
+    --attention-foreground: #ffffff;
+    --success: #1c6636;
+    --success-foreground: #1c6636;
+    --diff-added: #1c6636;
+    --diff-removed: #b3261b;
+    --pr-merged: #63498f;
+    --file-accent: #2c50c0;
+    --timeline-accent: #6a675e;
+    --sidebar-search-match: #dbe2f7;
+
+    --radius: 0.75rem;
+    --shadow-sm: 0 1px 2px rgb(60 50 20 / 0.06);
+    --shadow-md: 0 1px 2px rgb(60 50 20 / 0.05), 0 10px 28px rgb(60 50 20 / 0.08);
+    --shadow-lg: 0 18px 52px rgb(60 50 20 / 0.16);
+
+    /* Type: Inter for the interface, Inter Tight for titles and figures, Plex Mono for code */
+    --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-display: "Inter Tight", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "IBM Plex Mono", "SF Mono", Menlo, monospace;
+    --font-terminal: "IBM Plex Mono", "SF Mono", Menlo, monospace;
+
+    /* Spacing: the 4px grid */
+    --spacing: 0.25rem;
+
+    /* Terminal palette, carried over from the NavAIgate theme */
+    --ansi-0: #202225;  --ansi-8: #6c665c;
+    --ansi-1: #b42318;  --ansi-9: #d9534a;
+    --ansi-2: #1f7a4d;  --ansi-10: #3f9a6b;
+    --ansi-3: #a16207;  --ansi-11: #ca8a04;
+    --ansi-4: #2c50c0;  --ansi-12: #5b7fff;
+    --ansi-5: #7a5c8a;  --ansi-13: #9a7aa8;
+    --ansi-6: #4f7a6e;  --ansi-14: #6f9a8d;
+    --ansi-7: #dedbd1;  --ansi-15: #fbfaf8;
+    --ansi-bg-fg-0: #fbfaf8; --ansi-bg-fg-1: #fbfaf8; --ansi-bg-fg-2: #fbfaf8; --ansi-bg-fg-3: #fbfaf8;
+    --ansi-bg-fg-4: #fbfaf8; --ansi-bg-fg-5: #fbfaf8; --ansi-bg-fg-6: #fbfaf8; --ansi-bg-fg-7: #202225;
+    --ansi-bg-fg-8: #fbfaf8; --ansi-bg-fg-9: #202225; --ansi-bg-fg-10: #202225; --ansi-bg-fg-11: #202225;
+    --ansi-bg-fg-12: #202225; --ansi-bg-fg-13: #202225; --ansi-bg-fg-14: #202225; --ansi-bg-fg-15: #202225;
+    --glass-wall:
+    radial-gradient(62% 58% at 8% 4%, #f7e3b4 0%, transparent 70%),
+    radial-gradient(58% 62% at 82% 26%, #a9c8e8 0%, transparent 72%),
+    radial-gradient(64% 54% at 62% 104%, #b39a84 0%, transparent 75%),
+    radial-gradient(52% 52% at 2% 98%, #ecc3ab 0%, transparent 70%),
+    #e4dcd2;
+    --glass-side: rgb(255 255 255 / 0.52);
+    --glass-card: rgb(255 255 255 / 0.62);
+    --glass-edge: rgb(255 255 255 / 0.80);
+    --glass-seam: rgb(60 50 20 / 0.10);
+    --glass-hi: inset 0 1px 0 rgb(255 255 255 / 0.85);
+    --glass-lift: 0 1px 3px rgb(60 50 20 / 0.10);
+    --glass-side: rgb(255 255 255 / 0.22);   /* sidebar and side panels */
+    --glass-page: rgb(252 251 249 / 0.62);   /* the page card: THE DIAL. Lower = more see-through. */
+    --glass-card-n: rgb(255 255 255 / 0.50); /* cards on the page */
+    --accent: rgb(255 255 255 / 0.55);
+    --state-hover: rgb(255 255 255 / 0.50);
+    --state-active: rgb(255 255 255 / 0.70);
+    --sidebar-accent: rgb(255 255 255 / 0.62);
+    --surface-selected: rgb(255 255 255 / 0.70);
+    --surface-selected-border: rgb(255 255 255 / 0.90);
+    --muted: rgb(255 255 255 / 0.40);
+    --secondary: rgb(255 255 255 / 0.45);
+    --surface-raised: rgb(255 255 255 / 0.60);
+    --surface-recessed: rgb(40 35 20 / 0.06);
+    --border: rgb(40 35 20 / 0.14);
+    --border-hairline: rgb(40 35 20 / 0.08);
+    --border-seam: rgb(40 35 20 / 0.10);
+    --sidebar-border: rgb(40 35 20 / 0.10);
+    /* A denser page here: the glass behind has the opposite tone. */
+    --glass-page: rgb(252 251 249 / 0.90);
+    background: var(--glass-page);
+    --card: var(--glass-card-n);
+    color: var(--foreground);
+    color-scheme: light;
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  html[data-glass-native].dark .bb-app-shell [data-testid="app-layout-root"] {
+    --canvas: #f5f3ef;
+    --ink: #141413;
+    --background: var(--canvas);
+    --foreground: var(--ink);
+    --card: #fdfcfa;
+    --card-foreground: var(--ink);
+    --popover: #fefdfb;
+    --popover-foreground: var(--ink);
+
+    --primary: #141413;
+    --primary-foreground: #f3f2ed;
+    --ring: #2c50c0;
+    --sidebar-ring: #2c50c0;
+    --surface-selected: #e6e2d8;
+    --surface-selected-border: #c7c3b3;
+
+    --sidebar: #f8f5ef;
+    --sidebar-foreground: #141413;
+    --sidebar-accent: #e9e5dc;
+    --sidebar-accent-foreground: #141413;
+    --sidebar-border: #ddd8cc;
+    --border: #dcd9cb;
+    --border-hairline: #e6e3d8;
+    --border-seam: #dcd9cb;
+    --input: #7c796d;
+    --muted: #edeae3;
+    --secondary: #edeae3;
+    --secondary-foreground: #141413;
+    --accent: #e9e6dc;
+    --accent-foreground: #141413;
+    --state-hover: #e9e6dc;
+    --state-active: #dedbcf;
+    --surface-raised: #fdfcf9;
+    --surface-raised-solid: #fdfcf9;
+    --surface-recessed: #edeae3;
+    --surface-recessed-solid: #edeae3;
+    --surface-recessed-soft-solid: #f1eee8;
+
+    --muted-foreground: #5a5850;
+    --subtle-foreground: #5a5850;
+    --readback-foreground: #5a5850;
+
+    --destructive: #c4302a;
+    --destructive-foreground: #ffffff;
+    --destructive-text: #b3261b;
+    --warning: #b4500f;
+    --warning-text: #9a4208;
+    --attention: #2c50c0;
+    --attention-foreground: #ffffff;
+    --success: #1c6636;
+    --success-foreground: #1c6636;
+    --diff-added: #1c6636;
+    --diff-removed: #b3261b;
+    --pr-merged: #63498f;
+    --file-accent: #2c50c0;
+    --timeline-accent: #6a675e;
+    --sidebar-search-match: #dbe2f7;
+
+    --radius: 0.75rem;
+    --shadow-sm: 0 1px 2px rgb(60 50 20 / 0.06);
+    --shadow-md: 0 1px 2px rgb(60 50 20 / 0.05), 0 10px 28px rgb(60 50 20 / 0.08);
+    --shadow-lg: 0 18px 52px rgb(60 50 20 / 0.16);
+
+    /* Type: Inter for the interface, Inter Tight for titles and figures, Plex Mono for code */
+    --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-display: "Inter Tight", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "IBM Plex Mono", "SF Mono", Menlo, monospace;
+    --font-terminal: "IBM Plex Mono", "SF Mono", Menlo, monospace;
+
+    /* Spacing: the 4px grid */
+    --spacing: 0.25rem;
+
+    /* Terminal palette, carried over from the NavAIgate theme */
+    --ansi-0: #202225;  --ansi-8: #6c665c;
+    --ansi-1: #b42318;  --ansi-9: #d9534a;
+    --ansi-2: #1f7a4d;  --ansi-10: #3f9a6b;
+    --ansi-3: #a16207;  --ansi-11: #ca8a04;
+    --ansi-4: #2c50c0;  --ansi-12: #5b7fff;
+    --ansi-5: #7a5c8a;  --ansi-13: #9a7aa8;
+    --ansi-6: #4f7a6e;  --ansi-14: #6f9a8d;
+    --ansi-7: #dedbd1;  --ansi-15: #fbfaf8;
+    --ansi-bg-fg-0: #fbfaf8; --ansi-bg-fg-1: #fbfaf8; --ansi-bg-fg-2: #fbfaf8; --ansi-bg-fg-3: #fbfaf8;
+    --ansi-bg-fg-4: #fbfaf8; --ansi-bg-fg-5: #fbfaf8; --ansi-bg-fg-6: #fbfaf8; --ansi-bg-fg-7: #202225;
+    --ansi-bg-fg-8: #fbfaf8; --ansi-bg-fg-9: #202225; --ansi-bg-fg-10: #202225; --ansi-bg-fg-11: #202225;
+    --ansi-bg-fg-12: #202225; --ansi-bg-fg-13: #202225; --ansi-bg-fg-14: #202225; --ansi-bg-fg-15: #202225;
+    --glass-wall:
+    radial-gradient(62% 58% at 8% 4%, #f7e3b4 0%, transparent 70%),
+    radial-gradient(58% 62% at 82% 26%, #a9c8e8 0%, transparent 72%),
+    radial-gradient(64% 54% at 62% 104%, #b39a84 0%, transparent 75%),
+    radial-gradient(52% 52% at 2% 98%, #ecc3ab 0%, transparent 70%),
+    #e4dcd2;
+    --glass-side: rgb(255 255 255 / 0.52);
+    --glass-card: rgb(255 255 255 / 0.62);
+    --glass-edge: rgb(255 255 255 / 0.80);
+    --glass-seam: rgb(60 50 20 / 0.10);
+    --glass-hi: inset 0 1px 0 rgb(255 255 255 / 0.85);
+    --glass-lift: 0 1px 3px rgb(60 50 20 / 0.10);
+    --glass-side: rgb(255 255 255 / 0.22);   /* sidebar and side panels */
+    --glass-page: rgb(252 251 249 / 0.62);   /* the page card: THE DIAL. Lower = more see-through. */
+    --glass-card-n: rgb(255 255 255 / 0.50); /* cards on the page */
+    --accent: rgb(255 255 255 / 0.55);
+    --state-hover: rgb(255 255 255 / 0.50);
+    --state-active: rgb(255 255 255 / 0.70);
+    --sidebar-accent: rgb(255 255 255 / 0.62);
+    --surface-selected: rgb(255 255 255 / 0.70);
+    --surface-selected-border: rgb(255 255 255 / 0.90);
+    --muted: rgb(255 255 255 / 0.40);
+    --secondary: rgb(255 255 255 / 0.45);
+    --surface-raised: rgb(255 255 255 / 0.60);
+    --surface-recessed: rgb(40 35 20 / 0.06);
+    --border: rgb(40 35 20 / 0.14);
+    --border-hairline: rgb(40 35 20 / 0.08);
+    --border-seam: rgb(40 35 20 / 0.10);
+    --sidebar-border: rgb(40 35 20 / 0.10);
+    color: var(--foreground);
+    color-scheme: light;
+  }
+  html[data-glass-native].dark .bb-app-shell main[data-sidebar="inset"] :is(header:has(> [data-testid="app-page-header-content-row"]) ~ :is(div, main), [data-panel-id="root-compose-main-panel"] > [data-split-pane-id]) {
+    --canvas: #13151b;
+    --ink: #f3f4f6;
+    --background: var(--canvas);
+    --foreground: var(--ink);
+    --card: #22242c;
+    --card-foreground: var(--ink);
+    --popover: #262932;
+    --popover-foreground: var(--ink);
+
+    --primary: #f3f4f6;
+    --primary-foreground: #1f2023;
+    --ring: #a3b0f2;
+    --sidebar-ring: #a3b0f2;
+    --surface-selected: #30364a;
+    --surface-selected-border: #4d5266;
+
+    --sidebar: #181b29;
+    --sidebar-foreground: #f3f4f6;
+    --sidebar-accent: #262a3a;
+    --sidebar-accent-foreground: #f3f4f6;
+    --sidebar-border: #2b2f3d;
+    --border: #373a46;
+    --border-hairline: #2b2e39;
+    --border-seam: #2f323d;
+    --input: #8a8d98;
+    --muted: #22242c;
+    --secondary: #22242c;
+    --secondary-foreground: #f3f4f6;
+    --accent: #262932;
+    --accent-foreground: #f3f4f6;
+    --state-hover: #262932;
+    --state-active: #30333e;
+    --surface-raised: #2b2e38;
+    --surface-raised-solid: #2b2e38;
+    --surface-recessed: #0f1116;
+    --surface-recessed-solid: #0f1116;
+    --surface-recessed-soft-solid: #111319;
+
+    --muted-foreground: #b0b3bc;
+    --subtle-foreground: #a9acb5;
+    --readback-foreground: #b0b3bc;
+
+    --destructive: #f0625f;
+    --destructive-foreground: #1f2023;
+    --destructive-text: #ff8f8a;
+    --warning: #f0a04b;
+    --warning-text: #f3aa5c;
+    --attention: #8b9ade;
+    --attention-foreground: #14151a;
+    --success: #a2d542;
+    --success-foreground: #a2d542;
+    --diff-added: #a2d542;
+    --diff-removed: #ff8f8a;
+    --pr-merged: #c1b0ea;
+    --file-accent: #a3b0f2;
+    --timeline-accent: #a9acb5;
+    --sidebar-search-match: #2f3a66;
+
+    /* A bright top edge on raised things, as light catches a card */
+    --shadow-sm: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px rgb(0 0 0 / 0.32);
+    --shadow-lg: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 52px rgb(0 0 0 / 0.5);
+
+    --ansi-0: #1a1a1e;  --ansi-8: #5c5c66;
+    --ansi-1: #f0907f;  --ansi-9: #f4a99b;
+    --ansi-2: #5fcf94;  --ansi-10: #86dcae;
+    --ansi-3: #e2c044;  --ansi-11: #f0d675;
+    --ansi-4: #6b8cff;  --ansi-12: #9bb1ff;
+    --ansi-5: #b79ac4;  --ansi-13: #cfb8d9;
+    --ansi-6: #8fbfb0;  --ansi-14: #b1d6ca;
+    --ansi-7: #d4d4d8;  --ansi-15: #f4f2ec;
+    --ansi-bg-fg-0: #f4f2ec; --ansi-bg-fg-8: #f4f2ec;
+    --ansi-bg-fg-1: #131315; --ansi-bg-fg-2: #131315; --ansi-bg-fg-3: #131315; --ansi-bg-fg-4: #131315;
+    --ansi-bg-fg-5: #131315; --ansi-bg-fg-6: #131315; --ansi-bg-fg-7: #131315; --ansi-bg-fg-9: #131315;
+    --ansi-bg-fg-10: #131315; --ansi-bg-fg-11: #131315; --ansi-bg-fg-12: #131315; --ansi-bg-fg-13: #131315;
+    --ansi-bg-fg-14: #131315; --ansi-bg-fg-15: #131315;
+    --glass-wall:
+    radial-gradient(62% 58% at 8% 4%, #34509a 0%, transparent 70%),
+    radial-gradient(58% 62% at 82% 26%, #14707e 0%, transparent 72%),
+    radial-gradient(64% 54% at 62% 104%, #86412a 0%, transparent 75%),
+    radial-gradient(52% 52% at 2% 98%, #5b3277 0%, transparent 70%),
+    #0d111c;
+    --glass-side: rgb(16 18 26 / 0.44);
+    --glass-card: rgb(255 255 255 / 0.06);
+    --glass-edge: rgb(255 255 255 / 0.14);
+    --glass-seam: rgb(255 255 255 / 0.10);
+    --glass-hi: inset 0 1px 0 rgb(255 255 255 / 0.10);
+    --glass-lift: 0 1px 3px rgb(0 0 0 / 0.40);
+    --glass-side: rgb(10 12 18 / 0.22);
+    --glass-page: rgb(14 15 20 / 0.58);
+    --glass-card-n: rgb(255 255 255 / 0.06);
+    --accent: rgb(255 255 255 / 0.09);
+    --state-hover: rgb(255 255 255 / 0.08);
+    --state-active: rgb(255 255 255 / 0.13);
+    --sidebar-accent: rgb(255 255 255 / 0.11);
+    --surface-selected: rgb(255 255 255 / 0.13);
+    --surface-selected-border: rgb(255 255 255 / 0.22);
+    --muted: rgb(255 255 255 / 0.07);
+    --secondary: rgb(255 255 255 / 0.08);
+    --surface-raised: rgb(255 255 255 / 0.10);
+    --surface-recessed: rgb(0 0 0 / 0.18);
+    --border: rgb(255 255 255 / 0.14);
+    --border-hairline: rgb(255 255 255 / 0.09);
+    --border-seam: rgb(255 255 255 / 0.10);
+    --sidebar-border: rgb(255 255 255 / 0.10);
+    /* A denser page here: the glass behind has the opposite tone. */
+    --glass-page: rgb(14 15 20 / 0.88);
+    background: var(--glass-page);
+    --card: var(--glass-card-n);
+    color: var(--foreground);
+    color-scheme: dark;
+  }
+}

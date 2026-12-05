@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# NavAIgate Console 1.17.2, from NavAIgate (the project was called BB Overlay before 2 November 2026 and now lives at skyremote/navaigate-console).
+# NavAIgate Console 1.17.3, from NavAIgate (the project was called BB Overlay before 2 November 2026 and now lives at skyremote/navaigate-console).
 # A fresh install gets the Console: one sidebar and Home page, with a setup screen
 # where you tick the features you want. --edition simple|pro only picks which
 # starting preset the setup screen offers (default simple); Pro also installs
@@ -417,6 +417,13 @@ main() {
         OUTCOME+=("[skipped]    Paper and Slate needs bb 0.50 or later")
       else
         ensure paper-slate "Paper and Slate (optional theme)" "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin paper-slate
+      fi
+      # New in 1.17.3: Glass, an optional theme with two colours. It only adds
+      # choices under Settings > Appearance > Palette; the installer never selects it.
+      if version_lt "$BB_VERSION" "0.50"; then
+        OUTCOME+=("[skipped]    Glass needs bb 0.50 or later")
+      else
+        ensure glass "Glass (optional theme)" "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin glass
       fi
     fi
   fi

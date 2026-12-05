@@ -1,0 +1,46 @@
+
+/* ------------------------------------------------------------------------
+   Glass Purple. The same glass, with a purple and ember wash.
+   ------------------------------------------------------------------------ */
+:root,
+.light {
+  --glass-wall:
+    radial-gradient(62% 58% at 14% 18%, #cfc2ff 0%, transparent 70%),
+    radial-gradient(58% 62% at 82% 24%, #e6c8f5 0%, transparent 72%),
+    radial-gradient(64% 54% at 72% 100%, #f3c3a6 0%, transparent 75%),
+    radial-gradient(52% 52% at 2% 98%, #b9b4f0 0%, transparent 70%),
+    #e7e1f3;
+  --ring: #6a4fd0;
+  --sidebar-ring: #6a4fd0;
+}
+.dark {
+  --glass-wall:
+    radial-gradient(62% 58% at 16% 22%, #4a36a0 0%, transparent 70%),
+    radial-gradient(58% 62% at 84% 20%, #3a2a7a 0%, transparent 72%),
+    radial-gradient(64% 54% at 74% 100%, #8a4424 0%, transparent 75%),
+    radial-gradient(52% 52% at 2% 98%, #5b2f8a 0%, transparent 70%),
+    #0e0b1a;
+  --ring: #b3a4ff;
+  --sidebar-ring: #b3a4ff;
+}
+/* In the see-through window the wash follows the Mac's appearance, because
+   the glass behind it does. */
+@media (prefers-color-scheme: dark) {
+  html[data-glass-native] {
+    --glass-tint:
+      radial-gradient(70% 65% at 16% 24%, rgb(104 72 214 / 0.70), transparent 74%),
+      radial-gradient(55% 55% at 80% 80%, rgb(170 84 46 / 0.40), transparent 72%),
+      rgb(44 26 96 / 0.42);
+  }
+}
+@media (prefers-color-scheme: light) {
+  html[data-glass-native] {
+    --glass-tint:
+      radial-gradient(60% 55% at 18% 25%, rgb(168 148 255 / 0.46), transparent 72%),
+      radial-gradient(55% 55% at 78% 78%, rgb(255 188 156 / 0.36), transparent 72%),
+      rgb(238 232 255 / 0.26);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-glass-native] { --glass-tint: transparent; }
+}

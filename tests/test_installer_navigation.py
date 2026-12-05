@@ -128,6 +128,18 @@ class InstallerTest(unittest.TestCase):
         self.assertNotIn('paper-slate',self.installs(calls))
         self.assertIn('Paper and Slate needs bb 0.50 or later',out)
 
+    def test_bb_050_adds_glass_without_switching_the_theme(self):
+        calls,out=self.run_installer(TEST_VERSION='0.50.1')
+        self.assertIn('glass',self.installs(calls))
+        self.assertFalse(any(c[:2]==['theme','set'] and len(c)>2 and c[2].startswith('plugin:glass:') for c in calls))
+        self.assertIn(['theme','set','plugin:navaigate-skin:navaigate'],calls)
+        self.assertNotIn('Glass needs bb 0.50',out)
+
+    def test_bb_049_skips_glass(self):
+        calls,out=self.run_installer(TEST_VERSION='0.49.0')
+        self.assertNotIn('glass',self.installs(calls))
+        self.assertIn('Glass needs bb 0.50 or later',out)
+
     def test_pro_on_bb_049_gets_daily_brief_and_navi(self):
         calls,_=self.run_installer('--edition','pro',TEST_VERSION='0.49.0')
         for p in ['daily-brief','navi','add-mcp','dock']: self.assertIn(p,self.installs(calls))
@@ -268,9 +280,10 @@ class InstallerTest(unittest.TestCase):
         self.assertFalse(any(c[:3]==['settings','ui','set'] or c[:2]==['theme','set'] or c[:2]==['plugin','disable'] for c in calls))
         self.assertIn(['plugin','config','bb-overlay-guide','set','edition','console'],calls)
 
-    def test_existing_console_on_bb_050_gains_paper_slate_but_keeps_its_theme(self):
+    def test_existing_console_on_bb_050_gains_paper_slate_and_glass_but_keeps_its_theme(self):
         calls,_=self.run_installer(TEST_PLUGINS=CONSOLE,TEST_LIST='navaigate-skin/rail',TEST_VERSION='0.50.1')
         self.assertIn('paper-slate',self.installs(calls))
+        self.assertIn('glass',self.installs(calls))
         self.assertFalse(any(c[:2]==['theme','set'] for c in calls))
 
     def test_pro_flag_on_an_existing_console_adds_the_extras_without_a_preset(self):

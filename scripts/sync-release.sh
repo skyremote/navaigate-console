@@ -48,6 +48,7 @@ SPEC=(
   "finder-links|finder-links|cr117-mods|finder-links"
   "add-mcp|add-mcp|cr117-mods|add-mcp"
   "paper-slate|paper-slate|cr117-mods|paper-slate"
+  "glass|glass|cr117-mods|glass"
   "navmotion-skin|navmotion-skin|cr-navmotion|."
   "prompt-stack|prompt-stack|cr-prompt-stack|."
   "duo-layout|duo-layout|cr-duo-layout|."

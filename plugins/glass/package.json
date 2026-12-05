@@ -1,0 +1,43 @@
+{
+  "name": "bb-plugin-glass",
+  "version": "0.2.0",
+  "type": "module",
+  "description": "An optional glass theme for bb: glass panes over a soft colour backdrop, in light and dark. Two colours: Glass and Glass Purple.",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "bb": ">=0.50"
+  },
+  "bb": {
+    "name": "Glass",
+    "description": "Glass themes for bb: one translucent sheet over a soft colour backdrop, in light and dark. Two colours: Glass and Glass Purple.",
+    "branding": {
+      "icon": "Palette"
+    },
+    "server": "./server.ts",
+    "skills": [
+      "skills"
+    ],
+    "themes": [
+      {
+        "id": "glass",
+        "name": "Glass",
+        "description": "One glass sheet: see-through sidebar and side panels, a floating page card, brighter cards on top.",
+        "css": "./themes/glass.css",
+        "codeTheme": {
+          "dark": "vitesse-dark",
+          "light": "vitesse-light"
+        }
+      },
+      {
+        "id": "glass-purple",
+        "name": "Glass Purple",
+        "description": "The same glass with a purple and ember wash.",
+        "css": "./themes/glass-purple.css",
+        "codeTheme": {
+          "dark": "vitesse-dark",
+          "light": "vitesse-light"
+        }
+      }
+    ]
+  }
+}

@@ -72,6 +72,10 @@
       "source": "./plugins/paper-slate"
     },
     {
+      "name": "glass",
+      "source": "./plugins/glass"
+    },
+    {
       "name": "agent-flow",
       "source": "./plugins/agent-flow"
     },
