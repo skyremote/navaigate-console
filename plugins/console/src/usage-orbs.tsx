@@ -1,5 +1,5 @@
 // Home's "Usage" card: one glass sphere of liquid for each subscription
-// (Claude, Codex, Cursor), filled to what is left or what is used. Crossing a
+// (Claude, Codex, Cursor, Gemini), filled to what is left or what is used. Crossing a
 // sphere with the pointer tilts the liquid; a press sloshes it. A subscription
 // that is being used now burns, with flames scaled to its burn rate. Hover,
 // focus or tap a sphere and the panel under the row gives its burn rate, when
@@ -24,6 +24,7 @@ const LIQUID: Record<string, { css: string; fallback: Rgb }> = {
   claude: { css: "var(--nav-orb-claude, #d97757)", fallback: [217, 119, 87] },
   codex: { css: "var(--nav-orb-codex, #12a594)", fallback: [18, 165, 148] },
   cursor: { css: "var(--nav-orb-cursor, #4f7cff)", fallback: [79, 124, 255] },
+  gemini: { css: "var(--nav-orb-gemini, #9177c7)", fallback: [145, 119, 199] },
   other: { css: "var(--nav-orb-other, #8b8f98)", fallback: [139, 143, 152] },
 };
 

@@ -2,7 +2,8 @@
 // a day panel for the selected day, an "Ask about your calendar" box that starts
 // a chat with the relevant events pasted in (routed through Ask/Jev), and
 // Calendly booking links when Calendly is connected.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { clearSnapsWhere, readSnap, writeSnap } from "./snapshot";
 import { experimental_useProviders as useProviders, useRpc } from "@get-bb/plugin-sdk/app";
 import { cn } from "@/lib/utils";
 import type { rpcContract } from "../server";
@@ -134,9 +135,21 @@ function AskCalendar() {
 
 function Booking() {
   const rpc = useRpc<typeof rpcContract>();
-  const [c, setC] = useState<Calendly | null>(null);
+  // Starts from the links saved earlier in this app session (src/snapshot.ts); the fresh answer replaces them.
+  const [c, setC] = useState<Calendly | null>(() => readSnap<Calendly>("calendar_calendly")?.value ?? null);
   useEffect(() => {
-    rpc.call("calendar_calendly").then((v) => setC(v as Calendly), () => {});
+    let live = true;
+    rpc.call("calendar_calendly").then((v) => {
+      if (!live) return;
+      const r = v as Calendly;
+      setC(r);
+      if (r.connected && !r.error) writeSnap("calendar_calendly", r);
+      // Explicitly disconnected (not a passing error): forget the saved links.
+      else if (r.connected === false && !r.error) clearSnapsWhere("calendar_calendly");
+    }, () => {});
+    return () => {
+      live = false;
+    };
   }, [rpc]);
   return (
     <section className="rounded-xl border border-border bg-card p-4">
@@ -173,19 +186,41 @@ export function CalendarPage() {
   const today = atMidnight(new Date());
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [selected, setSelected] = useState(key(today));
-  const [data, setData] = useState<Range | null>(null);
-
   const gridStart = mondayOf(month);
+  // Each month starts from the events saved earlier in this app session (src/snapshot.ts); the fresh answer replaces them.
+  const savedKey = `calendar_range:${gridStart.toISOString()}`;
+  const [data, setData] = useState<Range | null>(() => readSnap<Range>(savedKey)?.value ?? null);
+
   const lastOfMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0);
   const gridEnd = addDays(mondayOf(lastOfMonth), 7);
   const weeks = Math.round((gridEnd.getTime() - gridStart.getTime()) / (7 * DAY));
 
+  // Only the latest request may draw: an older month that answers late is ignored, so it never shows under a newer month's title.
+  const latest = useRef(0);
   const load = useCallback(() => {
-    setData(null);
-    rpc.call("calendar_range", { from: gridStart.toISOString(), to: gridEnd.toISOString() }).then((v) => setData(v as Range), (e) => setData({ configured: true, error: String(e?.message ?? e), reconnect: [], events: [] }));
+    const mine = ++latest.current;
+    const saved = readSnap<Range>(savedKey)?.value ?? null;
+    setData(saved);
+    rpc.call("calendar_range", { from: gridStart.toISOString(), to: gridEnd.toISOString() }).then(
+      (v) => {
+        // A late answer for a month the user has left is neither saved nor drawn.
+        if (mine !== latest.current) return;
+        const range = v as Range;
+        if (range.configured && !range.error) writeSnap(savedKey, range);
+        // Calendar explicitly not configured: forget every saved month.
+        else if (range.configured === false) clearSnapsWhere("calendar_range:");
+        setData(range);
+      },
+      // A failed read keeps the saved month on screen; with nothing saved it shows the error as before.
+      (e) => { if (mine === latest.current && !saved) setData({ configured: true, error: String(e?.message ?? e), reconnect: [], events: [] }); },
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rpc, month.getTime()]);
-  useEffect(load, [load]);
+  useEffect(() => {
+    load();
+    // On unmount or month change, retire this request so an old answer never writes the session cache.
+    return () => { latest.current++; };
+  }, [load]);
 
   const byDay = useMemo(() => {
     const m = new Map<string, Event[]>();

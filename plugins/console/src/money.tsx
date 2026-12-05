@@ -2,6 +2,7 @@
 // label (external accounts such as Revolut included), this month's in and out
 // per organisation, and a combined total in EUR. Read-only.
 import { useCallback, useEffect, useState } from "react";
+import { useSavedState } from "./snapshot";
 import { useRpc } from "@get-bb/plugin-sdk/app";
 import { cn } from "@/lib/utils";
 import type { rpcContract } from "../server";
@@ -14,7 +15,7 @@ const fmt = (n: number, c: string) => new Intl.NumberFormat("en-GB", { style: "c
 
 export function MoneyCard() {
   const rpc = useRpc<typeof rpcContract>();
-  const [money, setMoney] = useState<Money | null>(null);
+  const [money, setMoney] = useSavedState<Money>("home_money");
   const load = useCallback(() => {
     rpc.call("home_money").then((v) => setMoney(v as Money), () => {});
   }, [rpc]);

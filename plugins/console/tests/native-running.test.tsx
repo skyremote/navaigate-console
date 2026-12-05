@@ -131,7 +131,8 @@ describe("one definition of running", () => {
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW });
-  const items = new Map<string, string>([["nav-skin:recent", "true"]]);
+  // Home opens on the tab last used: the Work tab holds the Running tile and the Machines card.
+  const items = new Map<string, string>([["nav-skin:recent", "true"], ["nav-skin:home-tab", "work"]]);
   vi.stubGlobal("localStorage", { getItem: (n: string) => items.get(n) ?? null, setItem: (n: string, v: string) => { items.set(n, String(v)); }, removeItem: (n: string) => { items.delete(n); }, clear: () => items.clear(), key: (i: number) => [...items.keys()][i] ?? null, get length() { return items.size; } });
   window.matchMedia = vi.fn((q: string) => ({ matches: q.includes("reduce"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as never;
   (globalThis as { ResizeObserver?: unknown }).ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };

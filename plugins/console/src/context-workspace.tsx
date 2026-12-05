@@ -61,7 +61,7 @@ const button = outlineButton;
 
 /**
  * Puts the source, exact quote and comment in the message box for the owner to edit and send.
- * It never submits: the popup closes and the message box takes focus so the text is in front of him.
+ * It never submits: the popup closes and the message box takes focus so the text is in front of them.
  */
 export function placeQuoteInComposer(
   composer: PluginComposerApi,

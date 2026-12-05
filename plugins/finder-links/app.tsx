@@ -2,7 +2,7 @@
 // for inline-code paths and bb's own file links, asks the server which really
 // exist, and makes only those clickable:
 //   - a path in `code`   -> shows it in Finder on this Mac
-//   - a broken file link -> opens bb's preview on the file it actually meant
+//   - a bb file link     -> shows it in Finder (Option-click: bb's preview)
 // Finder always opens on this Mac, including when bb is viewed remotely in a browser.
 import { useEffect, useRef } from "react";
 import { definePluginApp, useBbContext, useBbNavigate, useRpc } from "@get-bb/plugin-sdk/app";
@@ -58,8 +58,9 @@ function filePathOf(href: string): string | null {
 /** A folder a later relative name could live in: the path itself, or a file's folder. */
 function baseOf(text: string): string | null {
   const c = classify(text);
-  if (!c || c.kind === "relative") return null;
+  if (!c) return null;
   const v = c.value;
+  if (c.kind === "relative" && !v.includes("/")) return null; // a bare file name names no folder
   if (v.endsWith("/")) return v;
   const last = v.split("/").pop() ?? "";
   return /\.[A-Za-z0-9]{1,8}$/.test(last) ? v.slice(0, v.length - last.length) : v;
@@ -80,15 +81,12 @@ function createScanner(getRpc: () => Rpc) {
     const r = mark.resolved;
     let state: "yes" | "fix" | null = null;
     if (r?.path) {
-      if (mark.kind === "code") state = "yes";
-      else if (filePathOf(mark.href ?? "") !== r.path) state = "fix"; // bb's own link already works: leave it
+      // Every resolved path, bb link or plain code, opens Finder.
+      state = "yes";
     }
     if (state) {
       el.setAttribute(ATTR, state);
-      el.setAttribute(
-        "title",
-        state === "fix" ? `Opens ${r!.path}` : `Show in Finder: ${r!.path}`,
-      );
+      el.setAttribute("title", `Show in Finder: ${r!.path} (Option-click: bb preview)`);
       marked.add(el);
     } else if (el.hasAttribute(ATTR)) {
       el.removeAttribute(ATTR);
@@ -99,21 +97,32 @@ function createScanner(getRpc: () => Rpc) {
 
   function collect(): Pending[] {
     const out: Pending[] = [];
+    // Folders carry across the whole thread, so a later reply can name just a file.
+    const threadBases = new Map<string | null, string[]>();
     for (const msg of document.querySelectorAll(MESSAGE)) {
       const threadId = threadIdOf(msg);
-      const bases: string[] = [];
-      for (const el of msg.querySelectorAll("code, a[href^='file:']")) {
+      const bases = threadBases.get(threadId) ?? [];
+      threadBases.set(threadId, bases);
+      // bb renders a backticked path without spaces as its own link (data-clipboard-inline-code).
+      for (const el of msg.querySelectorAll("code, a[href^='file:'], a[data-clipboard-inline-code]")) {
         const isLink = el.tagName === "A";
+        const isCodeLink = isLink && el.hasAttribute("data-clipboard-inline-code");
         if (!isLink && (el.closest("pre") || el.closest("a") || el.querySelector("a"))) continue;
         const text = (el.textContent ?? "").trim();
         const href = isLink ? el.getAttribute("href") : null;
         const hrefPath = href ? filePathOf(href) : null;
-        if (isLink && !hrefPath) continue;
-        const candidates = isLink ? [hrefPath!, text].filter((t) => classify(t)) : classify(text) ? [text] : [];
-        const prior = bases.slice(-12);
-        if (!isLink) {
+        if (isLink && !hrefPath && !isCodeLink) continue;
+        const candidates = isLink
+          ? [hrefPath, text].filter((t): t is string => !!t && !!classify(t))
+          : classify(text) ? [text] : [];
+        const prior = bases.slice(-24);
+        if (!isLink || isCodeLink) {
           const base = baseOf(text);
-          if (base && !bases.includes(base)) bases.push(base);
+          if (base) {
+            const at = bases.indexOf(base);
+            if (at >= 0) bases.splice(at, 1); // most recent mention wins
+            bases.push(base);
+          }
         }
         if (candidates.length === 0) continue;
         const existing = marks.get(el);
@@ -213,9 +222,10 @@ function createScanner(getRpc: () => Rpc) {
     if (!r?.path) return;
     e.preventDefault();
     e.stopPropagation();
-    if (mark!.kind === "link") {
-      if (!preview(el, r)) void reveal(el, r.path);
-      else flash(el);
+    // A click on any file or folder opens Finder.
+    // Option-click a bb file link to open bb's preview instead.
+    if (mark!.kind === "link" && e.altKey && preview(el, r)) {
+      flash(el);
       return;
     }
     void reveal(el, r.path);

@@ -18,7 +18,7 @@ const recorded = (): SystemReads => ({
   pmset: pmset("assertions-amphetamine-caffeinate.txt"),
 });
 
-describe("reading the system from the recorded laptop output", () => {
+describe("reading the system from synthetic laptop output", () => {
   it("takes busy CPU from the second top sample, not the average since boot", () => {
     expect(parseTopCpu(system("top-laptop.txt"))).toBe(22.1);
     expect(parseTopCpu("nothing useful")).toBeNull();

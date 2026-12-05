@@ -102,7 +102,7 @@ class InstallerTest(unittest.TestCase):
 
     def test_fresh_defaults_to_the_console_on_the_simple_preset(self):
         calls,out=self.run_installer()
-        self.assertEqual(self.installs(calls),['console','helper-desk','cache-clock','reflect','screen-share','duo-layout','navmotion-skin','onboarding'])
+        self.assertEqual(self.installs(calls),['console','helper-desk','cache-clock','reflect','screen-share','duo-layout','navmotion-skin','agent-flow','inline-images','dock','onboarding'])
         self.assertIn(['settings','ui','set','sidebar.threadListProvider','navaigate-skin/rail'],calls)
         self.assertIn(['settings','ui','set','sidebar.navigationProvider','navigation/rail'],calls)
         self.assertIn(['theme','set','plugin:navaigate-skin:navaigate'],calls)
@@ -110,6 +110,32 @@ class InstallerTest(unittest.TestCase):
         self.assertIn(['plugin','config','bb-overlay-guide','set','edition','console'],calls)
         self.assertIn('extras/brain-selfhost-kit',out)
         self.assertNotIn('install-hook.sh',out)
+
+    def test_bb_049_also_gets_add_mcp(self):
+        calls,_=self.run_installer(TEST_VERSION='0.49.0')
+        self.assertIn('add-mcp',self.installs(calls))
+        self.assertNotIn('daily-brief',self.installs(calls))
+
+    def test_bb_050_adds_paper_slate_without_switching_the_theme(self):
+        calls,out=self.run_installer(TEST_VERSION='0.50.1')
+        self.assertIn('paper-slate',self.installs(calls))
+        self.assertNotIn(['theme','set','plugin:paper-slate:paper-slate'],calls)
+        self.assertIn(['theme','set','plugin:navaigate-skin:navaigate'],calls)
+        self.assertNotIn('Paper and Slate needs bb 0.50',out)
+
+    def test_bb_049_skips_paper_slate(self):
+        calls,out=self.run_installer(TEST_VERSION='0.49.0')
+        self.assertNotIn('paper-slate',self.installs(calls))
+        self.assertIn('Paper and Slate needs bb 0.50 or later',out)
+
+    def test_pro_on_bb_049_gets_daily_brief_and_navi(self):
+        calls,_=self.run_installer('--edition','pro',TEST_VERSION='0.49.0')
+        for p in ['daily-brief','navi','add-mcp','dock']: self.assertIn(p,self.installs(calls))
+
+    def test_pro_on_bb_048_skips_daily_brief_and_navi(self):
+        calls,out=self.run_installer('--edition','pro')
+        self.assertNotIn('daily-brief',self.installs(calls))
+        self.assertIn('Daily Brief and Navi need bb 0.49 or later',out)
 
     def test_fresh_pro_adds_fleet_prompt_stack_and_the_pro_extras(self):
         calls,out=self.run_installer('--edition','pro')
@@ -241,6 +267,11 @@ class InstallerTest(unittest.TestCase):
         self.assertFalse(any(c[:3]==['plugin','config','navaigate-skin'] for c in calls))
         self.assertFalse(any(c[:3]==['settings','ui','set'] or c[:2]==['theme','set'] or c[:2]==['plugin','disable'] for c in calls))
         self.assertIn(['plugin','config','bb-overlay-guide','set','edition','console'],calls)
+
+    def test_existing_console_on_bb_050_gains_paper_slate_but_keeps_its_theme(self):
+        calls,_=self.run_installer(TEST_PLUGINS=CONSOLE,TEST_LIST='navaigate-skin/rail',TEST_VERSION='0.50.1')
+        self.assertIn('paper-slate',self.installs(calls))
+        self.assertFalse(any(c[:2]==['theme','set'] for c in calls))
 
     def test_pro_flag_on_an_existing_console_adds_the_extras_without_a_preset(self):
         calls,_=self.run_installer('--edition','pro',TEST_PLUGINS=CONSOLE,TEST_LIST='navaigate-skin/rail')

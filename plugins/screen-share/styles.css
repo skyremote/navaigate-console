@@ -84,3 +84,6 @@ html[data-screen-share="on"] ::selection {
 .ssm-primary{background:#1f2937;color:#fff;border-color:#1f2937}
 .ssm-btn:disabled{opacity:.45;cursor:default}
 @media (prefers-reduced-motion:reduce){.ssm-switch,.ssm-knob{transition:none}}
+
+.ssm-details summary { cursor: pointer; font-size: 12px; opacity: 0.75; }
+.ssm-people { font-size: 12px; line-height: 1.5; margin: 6px 0 0; max-height: 220px; overflow: auto; }

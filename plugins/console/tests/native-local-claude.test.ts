@@ -345,6 +345,20 @@ describe("the message repair", () => {
   });
 });
 
+describe("the thinking effort a local model gets", () => {
+  // Sent straight to Ollama on 26 Nov 2026: effort "max" came back as a 500 ("Unexpected reasoning
+  // effort max"); low, medium, high and xhigh were answered.
+  const body = { model: "claude-opus-5-5", max_tokens: 100, messages: [{ role: "user", content: "hi" }] };
+  it("sends a refused effort as high and keeps the rest of output_config", () => {
+    expect(rewriteRequest({ ...body, output_config: { effort: "max", format: { type: "text" } } }, "qwen:27b").output_config).toEqual({ effort: "high", format: { type: "text" } });
+  });
+  it("leaves an effort the model accepts, and a request with none, as they came", () => {
+    for (const effort of ["low", "medium", "high", "xhigh"]) expect(rewriteRequest({ ...body, output_config: { effort } }, "qwen:27b").output_config).toEqual({ effort });
+    expect("output_config" in rewriteRequest(body, "qwen:27b")).toBe(false);
+    expect(rewriteRequest({ ...body, output_config: "max" }, "qwen:27b").output_config).toBe("max");
+  });
+});
+
 describe("the route", () => {
   const tags = () => new Response(JSON.stringify({ models: [{ name: "qwen:27b" }] }));
   const post = (headers: Record<string, string>, body: unknown) => new Request("http://x/local/v1/messages", { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });

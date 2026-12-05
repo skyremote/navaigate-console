@@ -2,11 +2,11 @@
 // replies (only paths that really exist become clickable) and shows them in
 // Finder on this Mac.
 import { execFile } from "node:child_process";
-import { stat } from "node:fs/promises";
+import { readdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
-import { candidatePaths, isBundle, parseMirrors, type MirrorPair } from "./lib/paths";
+import { candidatePaths, ellipsisSuffix, isBundle, parseMirrors, rootFolders, type MirrorPair } from "./lib/paths";
 
 const text = z.string().min(1).max(600);
 
@@ -15,7 +15,7 @@ export const itemSchema = z.object({
   /** Texts to try in order (an inline-code span, or a broken link's path then its label). */
   candidates: z.array(text).min(1).max(3),
   /** Folders mentioned earlier in the same message, in document order. */
-  bases: z.array(text).max(12),
+  bases: z.array(text).max(24),
 });
 
 export const resolvedSchema = z.object({
@@ -109,6 +109,21 @@ export default async function plugin(bb: BbPluginApi) {
     return path;
   }
 
+  /** Names in a folder, given up after the same timeout so a slow network share never blocks. */
+  async function listQuick(dir: string): Promise<string[]> {
+    return Promise.race<string[]>([
+      readdir(dir).catch(() => [] as string[]),
+      new Promise<string[]>((r) => setTimeout(() => r([]), STAT_TIMEOUT_MS)),
+    ]);
+  }
+
+  /** The thread's own storage, where previews and artefacts are written. */
+  function threadRoots(threadId: string | null): string[] {
+    if (!threadId) return [];
+    const root = `${home}/.bb/thread-storage/${threadId}`;
+    return [`${root}/artifacts`, root];
+  }
+
   async function mirrors(): Promise<MirrorPair[]> {
     const { mirrors: text } = await settings.get();
     return parseMirrors(typeof text === "string" ? text : "", home);
@@ -119,11 +134,32 @@ export default async function plugin(bb: BbPluginApi) {
       const [workspace, pairs, hostId] = await Promise.all([workspaceOf(threadId), mirrors(), primaryHost()]);
       const results = await Promise.all(
         items.map(async (item): Promise<Resolved> => {
+          const extra = threadRoots(threadId);
           for (const candidate of item.candidates) {
-            const paths = candidatePaths(candidate, item.bases, workspace, pairs, home).slice(0, 24);
+            const paths = candidatePaths(candidate, item.bases, workspace, pairs, home, extra).slice(0, 48);
             const hits = await Promise.all(paths.map(statQuick));
             const i = hits.findIndex((h) => h !== null);
             if (i >= 0) return { key: item.key, path: paths[i]!, isDir: hits[i]!.isDir, hostId };
+          }
+          // A shortened name ("..._v4-1_core.png", or just "v4-2_desk.png" for
+          // "Deck_thumbnail_v4-2_desk.png"): find the one real file that ends that way.
+          for (const candidate of item.candidates) {
+            if (candidate.startsWith("/") || candidate.startsWith("~")) continue;
+            const short = ellipsisSuffix(candidate);
+            const bare = !candidate.includes("/") && /\.[A-Za-z0-9]{1,8}$/.test(candidate) ? candidate : null;
+            const suffix = short ?? bare;
+            if (!suffix) continue;
+            const ends = (n: string) => (short ? n.endsWith(suffix) : n.endsWith(`_${suffix}`) || n.endsWith(`-${suffix}`));
+            const dirs = rootFolders(item.bases, workspace, pairs, home, extra).slice(0, 24);
+            const listings = await Promise.all(dirs.map(listQuick));
+            for (let d = 0; d < dirs.length; d++) {
+              const match = listings[d]!.filter(ends);
+              if (match.length === 1) {
+                const path = `${dirs[d]}/${match[0]}`;
+                const hit = await statQuick(path);
+                if (hit) return { key: item.key, path, isDir: hit.isDir, hostId };
+              }
+            }
           }
           return { key: item.key, path: null, isDir: false, hostId };
         }),

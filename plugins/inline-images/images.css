@@ -1,0 +1,11 @@
+.bbi-gallery{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;width:100%;padding:16px 0 8px;box-sizing:border-box;clear:both}
+.bbi-card{margin:0;min-width:0;color:var(--foreground);font:inherit}
+.bbi-preview{display:block;width:100%;padding:0;border:1px solid var(--border);border-radius:12px;background:var(--surface-recessed,transparent);overflow:hidden;cursor:zoom-in}
+.bbi-preview img{display:block;width:100%;height:auto;max-height:640px;object-fit:contain}
+.bbi-card figcaption{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;font-size:12px;color:var(--muted-foreground)}
+.bbi-card a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.bbi-dialog{margin:auto;width:min(96vw,1600px);max-width:96vw;max-height:94vh;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-raised-solid,#fff);color:var(--foreground,#111)}
+.bbi-dialog::backdrop{background:rgba(0,0,0,.8)}
+.bbi-dialog img{display:block;max-width:100%;max-height:78vh;width:auto;height:auto;margin:12px auto;object-fit:contain}
+.bbi-close{display:block;margin-left:auto;padding:6px 14px;border:1px solid var(--border);border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+.bbi-preview:focus-visible,.bbi-close:focus-visible,.bbi-card a:focus-visible{outline:2px solid currentColor;outline-offset:3px}

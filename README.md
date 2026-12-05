@@ -23,10 +23,13 @@
 - **Smaller additions in 1.13:** a colour for any chat in the sidebar, dropping a chat onto a folder of another project, and `/mcp` opening the MCP Manager plugin's page (off until ticked, because it needs that plugin).
 - **Simple and Pro are starting presets**, not separate products. Simple ticks a smaller set of features; Pro ticks nearly all of them. You can change any box afterwards, and a box that needs something you have not added yet (a second Mac, a public address, a brain) says what it needs.
 - **Helper Desk, Cache Clock, Reflect, Screen Share and the Markdown plugin** (`helper-desk`, `cache-clock`, `reflect`, `screen-share`, `navmotion-skin`) come with both presets.
+- **New in 1.17, with both presets:** **Agent Flow** (`agent-flow`) shows what your agents are doing as a live view in the chat: the lead, the work it hands out and the reports that come back. **Inline Images** (`inline-images`) shows images your agents make right under the turn that made them, with a full-size preview and download. **Dock** (`dock`) docks any chat so you can work in several side by side on one page, each with its own message box. **Add MCP** (`add-mcp`, bb 0.49 or later) is a sidebar page where you paste an MCP's link, command or the setup from its docs, and it is saved for every new Claude Code and Codex chat on that Mac.
 - **Duo Layout** (`duo-layout`, new in 1.15) comes with both presets. It makes bb work under a finger on an iPhone or an iPhone Duo, with a rail down the right edge, and it does nothing on a Mac with a mouse or trackpad.
 - **An iPhone widget (optional):** `extras/bb-widget` is a small app of its own, bb Widget, that puts bb's counts on your home screen. You build it with your own Apple ID. See `extras/bb-widget/QUICKSTART.md`.
 - **Google Antigravity (optional):** a small script in `extras/antigravity` adds the Antigravity command line to bb as one more agent, next to the custom agents you already have, so Google's models can run in a bb chat. Which models you get depends on your Google plan, and the Console's own screens don't offer it yet. How to set it up: [INSTALL.md, Google Antigravity](INSTALL.md#google-antigravity-optional).
-- **Pro also installs** Fleet (`fleet`), Prompt Stack (`prompt-stack`), Kanban, Finder Links and the optional third-party Projects & Sections, Agent Board and Tasks.
+- **Pro also installs** Fleet (`fleet`), Prompt Stack (`prompt-stack`), Kanban, Finder Links, Daily Brief, Navi and the optional third-party Projects & Sections, Agent Board and Tasks.
+- **Daily Brief** (`daily-brief`, new in 1.17, bb 0.49 or later): one page that answers "what needs me today?", built by an agent from whichever mail, calendar, meeting notes, chat, community and task tools you connect, as a list, a board, calls and a week. You tick items off, drag them across the board and hand them to agents. Nothing is pre-filled: Settings, Plugins, Daily Brief takes your name and your sources, and the page says which ones are connected. Closing a ClickUp task when you mark an item done is off until you switch it on.
+- **Navi** (`navi`, new in 1.17, bb 0.49 or later): your recorded calls inside bb, with the notes and transcript, attachments for any chat, and read-only tools agents can search. It needs the free Navi app ([github.com/GoodLadTom/navi](https://github.com/GoodLadTom/navi)). With the public Navi app today, reading meetings, attaching them and the agent tools work. Starting a recording from bb, "Coming up" meetings and shared folders need a newer Navi app and show a plain note until then.
 - **Fleet** (`plugins/fleet`): one board for every Mac that runs bb, with a box to start work on any of them. It needs a second Mac running bb and a brain (a small database the Macs share); on a single Mac it stays hidden.
 - **Prompt Stack** (`plugins/prompt-stack`): tick boxes in a thread's side panel that choose which prompt-stack skills that thread uses. A small Claude Code hook injects the chosen skill cards beside each prompt. The hook is a separate opt-in step (below). It ships Ray Amjad's create, maintain and audit prove-it skills, MIT licensed, with their licence and source notes.
 - **The Markdown plugin** (`plugins/navmotion-skin`): live Markdown in the chat box, with an **Md** button, a **Preview** tab on the side and a **+** menu that inserts a table, a checklist or a heading. It also carries the three NavMotion skins and a Skin button.
@@ -138,12 +141,19 @@ bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin screen-share
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin duo-layout
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin navmotion-skin
+bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin agent-flow
+bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin inline-images
+bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin dock
+bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin add-mcp
+bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin paper-slate   # bb 0.50 or later
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin onboarding
 # Pro preset, as well:
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin fleet
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin prompt-stack
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin kanban
 bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin finder-links
+bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin daily-brief
+bb plugin install git:https://github.com/skyremote/navaigate-console.git@main --plugin navi
 bb plugin install git:https://github.com/VKirill/bb-plugin-project-folders.git@v0.6.19
 bb plugin install git:https://github.com/aaronphifer/bb-plugin-agent-board.git@semver:^0.6.1
 bb plugin install tasks
@@ -235,6 +245,19 @@ If a companion is missing, the rest still works. Its feature shows greyed out wi
 - **Going back.** The old core is still installed. Turn it on with `bb plugin enable navaigate-simple` (or `navaigate-workspace`) and choose its thread list and theme in **Settings, Appearance**; the saved values above show what you had.
 - **Your own `navaigate-skin`.** If you installed a `navaigate-skin` from another source, it is left alone, with or without `--console`.
 - **Fleet and Prompt Stack** are new plugins. An existing Pro install does not gain them by itself; add them with `bb plugin install` (see Install by hand), or run the installer with `--edition pro` (together with `--console` if you are moving over). Moving to the Console with `--console` alone installs the Console and the helpers, and adds none of the plugins you left out of 1.11.
+
+## What's new in 1.17.1
+
+- **Faster pages:** Home, Calendar, the Inbox page and the Board open at once with what they showed earlier in this bb session, then update. Saved answers stay in memory only, and the Board takes no changes until its fresh list arrives.
+- **Paper and Slate** (`paper-slate`, bb 0.50 or later): an optional theme, warm paper by day and slate by night. Installing it never changes your theme; pick it in **Settings > Appearance > Palette**.
+- Full notes: `docs/releases/1.17.1.md`.
+
+## What's new in 1.17.0
+
+- **Six new plugins:** Daily Brief, Navi, Dock, Inline Images, Agent Flow and Add MCP. Each uses your own accounts and settings. Daily Brief can discover compatible local sources from your existing setup.
+- **The Console:** Home has tabs (Health, Usage, Social Media, Email, Work, Money). **BB Health** shows your NavFit sleep, recovery, strain and food from your own NavFit server, and it is off until you tick it in Setup. A Gemini row joins the usage cards while Antigravity runs.
+- **Newer versions:** Finder Links 0.2 (every path opens Finder, Option-click opens bb's preview), Screen Share 0.3 (more kinds of detail hidden, and names learned from Apple Mail once you switch that on), Helper Desk 0.3, Reflect 0.2 (you choose where each saved rule goes), Fleet 0.4 (your brain's address is a setting, with more than one route).
+- Full notes: `docs/releases/1.17.0.md`.
 
 ## What's new in 1.16.0
 

@@ -2,10 +2,10 @@
 //
 // One board for every machine its owner runs bb on (the machines come from the
 // profile). Each bb publishes a snapshot of itself (machines, live and recent
-// threads) to the brain's Turso database every 30s and polls it for work
-// another machine asked it to start. Pull-only: no machine needs an inbound
-// route to another, so a machine behind a VPN works as long as it can reach
-// turso.io over HTTPS. Publishing is OFF until "Join the fleet" is switched on
+// threads) to the brain database (libSQL: self-hosted sqld or Turso) every 30s
+// and polls it for work another machine asked it to start. Pull-only: no machine
+// needs an inbound route to another, so a machine behind a VPN works as long as
+// it can reach one of the brain's addresses. Publishing is OFF until "Join the fleet" is switched on
 // in this plugin's settings, per machine. With one machine and no brain the
 // board shows just this Mac and every remote feature stays inert.
 //
@@ -78,7 +78,7 @@ import {
   type WorkProject,
   type ThreadState,
 } from "./model";
-import { TursoClient, loadBrainCredentials, type Row } from "./turso";
+import { BrainOutcomeUnknown, TursoClient, loadBrainCredentials, parseRoutes, type Row } from "./turso";
 import { loadProfile } from "./profile/load";
 import { offMessage, pickedOff, picksOff, type FleetGatedId } from "./lib/picks";
 import { alwaysOnMachine, COMMUNITY_DEFAULTS, isRestricted, setupDone, machineLabel as profileMachineLabel, machineOrder, thisMachine } from "./profile/schema";
@@ -575,7 +575,7 @@ const RELAY_SCHEMA = [
 
 /** Threads started or messaged through Fleet this recently keep their answers published. */
 const WATCH_MS = 7 * 24 * 3600_000;
-/** A message stuck in 'delivering' this long was interrupted (bb restarted mid-delivery). */
+/** A message stuck in 'delivering' (or a command in 'starting') this long was interrupted (bb restarted mid-delivery, or the claim's answer was lost). */
 const STUCK_MS = 15 * 60_000;
 /** A settled watched thread is re-read this often (a delivered message makes it every cycle). */
 const SETTLED_RECHECK_MS = 60_000;
@@ -660,6 +660,12 @@ export default async function plugin(bb: Bb) {
         default: "{}",
       },
     }),
+    brainUrls: {
+      type: "string",
+      label:
+        "Brain database address(es), comma separated, tried in order (blank = the profile's brain address, else BRAIN_DATABASE_URLS in ~/.config/navaigate/brain.env). The token always comes from that file. Use https://, including for a VPN address; plain http:// is refused unless the address is this Mac (localhost, 127.x.x.x, ::1). Applies after a plugin reload",
+      default: "",
+    },
     mirrorEnvironment: {
       type: "string",
       label: "Environment id that copies of other machines' chats reuse (blank = a ready project checkout on this Mac)",
@@ -696,7 +702,15 @@ export default async function plugin(bb: Bb) {
     bb.log.warn("hostAliases is not valid JSON; ignoring it");
   }
 
-  const creds = loadBrainCredentials();
+  // Brain address: this plugin's setting, then the profile, then brain.env (the token is only ever read from brain.env).
+  // Plain http:// addresses other than this Mac's loopback are refused (PLAIN_HTTP_RULE) and logged.
+  const refusedRoutes: string[] = [];
+  const refuseRoute = (reason: string) => {
+    refusedRoutes.push(reason);
+    bb.log.warn(reason);
+  };
+  const ownRoutes = parseRoutes(config.brainUrls, refuseRoute);
+  const creds = loadBrainCredentials(undefined, ownRoutes.length > 0 ? ownRoutes : parseRoutes(profile.brain.url, refuseRoute), refuseRoute);
   const turso = creds ? new TursoClient(creds) : null;
   // The machine key is the plugin setting (canonicalised to the profile's id), else the profile's match for
   // this hostname, else the raw hostname. Never another machine's key.
@@ -1729,10 +1743,41 @@ export default async function plugin(bb: Bb) {
     return result;
   }
 
+  /**
+   * Claim a pending row (UPDATE ... RETURNING). The claim is ours only on a confirmed RETURNING
+   * row. If the answer is lost (BrainOutcomeUnknown), the row may or may not be claimed, and a
+   * read-back cannot tell: two bb instances sharing a target can write the same millisecond.
+   * So the row is skipped and never replayed; the stuck sweeps in relay() and
+   * runPendingCommands() settle it on the next appropriate cycle.
+   */
+  async function claimPending(db: TursoClient, table: "fleet_commands" | "fleet_messages", id: string): Promise<boolean> {
+    const status = table === "fleet_commands" ? "starting" : "delivering";
+    try {
+      return (await db.query(`UPDATE ${table} SET status = '${status}', updated_at = ? WHERE id = ? AND status = 'pending' RETURNING id`, [Date.now(), id])).length > 0;
+    } catch (cause) {
+      if (!(cause instanceof BrainOutcomeUnknown)) throw cause;
+      bb.log.warn(`claim of ${table} ${id} lost its answer; it may be claimed, so it is skipped without replay and left for the stuck-row sweep`);
+      return false;
+    }
+  }
+
+  /** Writes that only tidy stuck rows: a failure is logged and the next cycle runs them again. */
+  async function sweep(db: TursoClient, sql: string, args: (string | number)[]): Promise<void> {
+    try { await db.query(sql, args); }
+    catch (cause) { bb.log.warn(`fleet stuck-row sweep failed (retried next cycle): ${message(cause)}`); }
+  }
+
   async function runPendingCommands(): Promise<boolean> {
     if (turso === null || !config.joinFleet) return false;
     await ensureSchema();
     const { serverId } = await me();
+    // A command left in 'starting' (bb restarted, or the claim's answer was lost) is never
+    // started again automatically: it becomes 'unknown' so the sender checks the owner first.
+    await sweep(
+      turso,
+      `UPDATE fleet_commands SET status = 'unknown', error = ?, updated_at = ? WHERE target_server = ? AND status = 'starting' AND updated_at < ?`,
+      ["Start was interrupted (bb restarted, or the brain answer was lost). Check the owner's threads before sending it again.", Date.now(), serverId, Date.now() - STUCK_MS],
+    );
     const pending = await turso.query(
       `SELECT c.id, c.target_host_id, c.title, c.prompt, c.from_server, c.provider_id, o.payload AS options_payload FROM fleet_commands c LEFT JOIN fleet_command_options o ON o.command_id = c.id
        WHERE c.target_server = ? AND c.status = 'pending' ORDER BY c.created_at LIMIT 5`,
@@ -1741,11 +1786,7 @@ export default async function plugin(bb: Bb) {
     let changed = false;
     for (const row of pending) {
       const id = String(row.id);
-      const claimed = await turso.query(
-        `UPDATE fleet_commands SET status = 'starting', updated_at = ? WHERE id = ? AND status = 'pending' RETURNING id`,
-        [Date.now(), id],
-      );
-      if (claimed.length === 0) continue;
+      if (!(await claimPending(turso, "fleet_commands", id))) continue;
       changed = true;
       let ownerThread: { threadId: string; url: string | null } | null = null;
       const rawOptions = row.options_payload == null ? null : String(row.options_payload);
@@ -1909,23 +1950,22 @@ export default async function plugin(bb: Bb) {
         sql: `SELECT thread_id, output_hash, state, updated_at FROM fleet_outputs WHERE server_id = ? AND updated_at > ?`,
         args: [serverId, now - 2 * WATCH_MS],
       },
-      {
-        sql: `UPDATE fleet_messages SET status = 'failed', error = ?, updated_at = ?
-              WHERE target_server = ? AND status = 'delivering' AND updated_at < ?`,
-        args: ["Delivery was interrupted (bb restarted?). Check the thread before sending it again.", now, serverId, now - STUCK_MS],
-      },
     ]);
+    // Kept out of the batch above: a pipeline with a write is never retried on another route,
+    // and the poll's reads should keep their failover.
+    await sweep(
+      db,
+      `UPDATE fleet_messages SET status = 'failed', error = ?, updated_at = ?
+              WHERE target_server = ? AND status = 'delivering' AND updated_at < ?`,
+      ["Delivery was interrupted (bb restarted?). Check the thread before sending it again.", now, serverId, now - STUCK_MS],
+    );
     let changed = false;
 
     const justDelivered = new Set<string>();
     for (const row of pending ?? []) {
       const id = String(row.id);
       const threadId = String(row.thread_id ?? "");
-      const claimed = await db.query(
-        `UPDATE fleet_messages SET status = 'delivering', updated_at = ? WHERE id = ? AND status = 'pending' RETURNING id`,
-        [Date.now(), id],
-      );
-      if (claimed.length === 0) continue;
+      if (!(await claimPending(db, "fleet_messages", id))) continue;
       changed = true;
       const body = String(row.body ?? "");
       const rawControl = typeof row.control_payload === "string" && row.control_payload !== "" ? row.control_payload : null;
@@ -2558,7 +2598,10 @@ export default async function plugin(bb: Bb) {
   }
 
   function needBrain(): TursoClient {
-    if (turso === null) throw new RelayError("This machine has no brain connection, so it cannot reach another machine");
+    if (turso === null)
+      throw new RelayError(
+        `This machine has no brain connection, so it cannot reach another machine${refusedRoutes.length > 0 ? ` (${refusedRoutes[0]})` : ""}`,
+      );
     if (!config.joinFleet) throw new RelayError('Switch on "Join the fleet" in Fleet settings first');
     return turso;
   }

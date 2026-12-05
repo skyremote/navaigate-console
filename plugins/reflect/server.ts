@@ -1,16 +1,21 @@
 // Reflect: spots a lasting rule in a message you send and offers to save it
 // to your voice profile, your global CLAUDE.md or a second-brain command.
 //
+// Destinations come from the plugin's settings, else the `plugins.reflect`
+// section of the shared Console profile, else the community defaults
+// (destinations.ts). Every destination is the user's own; none is built in.
+//
 // Detection is a deterministic heuristic (detector.ts) run in the
 // message.dispatch hook. It never blocks or changes the message, never calls
 // a model, and only looks at messages a human typed.
 import { randomUUID } from "node:crypto";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
 import { detectRule, normaliseRule } from "./detector";
-import { DEFAULT_VOICE_SECTION, expandHome, Writers, type SaveResult } from "./writers";
+import { expandHome, Writers, type SaveResult } from "./writers";
+import { readReflectProfile, resolveDestinations, type Destinations } from "./destinations";
+import { loadProfile } from "./profile/load";
+import { pluginSection } from "./profile/schema";
 import { appendLog, countToday, newestFirst, readLog, savedEntrySchema } from "./savedlog";
 
 const threadIdSchema = z.string().regex(/^thr_[a-zA-Z0-9_-]+$/);
@@ -74,6 +79,7 @@ export const rpcContract = defineRpcContract({
       pushVoice: z.boolean(),
       claude: z.string(),
       brain: z.string(),
+      brainAfter: z.string(),
     }),
   },
   open_panel: {
@@ -88,36 +94,49 @@ const BRAIN_SAVED_KEY = "brain-saved";
 const SAVED_LOG_KEY = "saved-log";
 
 export default async function plugin(bb: BbPluginApi) {
-  const home = homedir();
   const settings = bb.settings.define({
     enabled: { type: "boolean", label: "Watch my messages for lasting rules", default: true },
     voiceProfilePath: {
       type: "string",
       label: "Voice profile path (markdown, optional)",
-      description: "A style or voice guide your agents read. Leave empty to hide this button. ~ means your home folder.",
+      description:
+        "A style or voice guide your agents read. Empty uses the Console profile, if it sets one; otherwise the button is hidden. ~ means your home folder.",
       default: "",
     },
     voiceSection: {
       type: "string",
       label: "Section in the voice profile",
-      description: "Rules go at the end of this ## section; it is created if missing.",
-      default: DEFAULT_VOICE_SECTION,
+      description: "Rules go at the end of this ## section; it is created if missing. Empty means \"Rules from corrections\".",
+      default: "",
     },
     commitVoice: { type: "boolean", label: "Commit the voice profile after each save (when it is in a git repo)", default: true },
     pushVoice: { type: "boolean", label: "Also push after committing", default: false },
     claudeMdPath: {
       type: "string",
       label: "Global CLAUDE.md path",
-      description: "Leave empty to hide this button.",
-      default: join(home, ".claude/CLAUDE.md"),
+      description: "Empty means ~/.claude/CLAUDE.md (or the path in the Console profile). Type off to hide this button.",
+      default: "",
     },
     brainCommand: {
       type: "string",
       label: "Second-brain command (optional)",
-      description: "Run with {rule} and {thread} filled in, without a shell, e.g. mynotes add \"Rule: {rule}\". Leave empty to hide this button.",
+      description: "Run with {rule} and {thread} filled in, without a shell, e.g. mynotes add \"Rule: {rule}\". Empty uses the Console profile, if it sets one; otherwise the button is hidden.",
+      default: "",
+    },
+    brainAfterCommand: {
+      type: "string",
+      label: "Command to run after a second-brain save (optional)",
+      description: "For example a sync command. Run without a shell, with {thread} filled in. If it fails, the rule stays saved and the card says so.",
       default: "",
     },
   });
+
+  /** Effective destinations: own settings, then the Console profile, then the community defaults. */
+  async function destinations(): Promise<Destinations & { enabled: boolean; commitVoice: boolean; pushVoice: boolean }> {
+    const s = await settings.get();
+    const fromProfile = readReflectProfile(pluginSection(loadProfile().profile, "reflect"));
+    return { ...resolveDestinations(s, fromProfile), enabled: s.enabled, commitVoice: s.commitVoice, pushVoice: s.pushVoice };
+  }
 
   const writers = new Writers("/tmp/reflect/backups");
 
@@ -171,18 +190,18 @@ export default async function plugin(bb: BbPluginApi) {
     const candidate = await getPending(threadId);
     if (!candidate || candidate.id !== id) throw new Error("That rule card has already been answered.");
     const rule = ruleOverride?.trim() || candidate.rule;
-    const s = await settings.get();
+    const s = await destinations();
     let result: SaveResult;
     if (target === "voice") {
-      if (!s.voiceProfilePath.trim()) throw new Error("No voice profile is set. Add one in the Reflect settings.");
-      result = await writers.saveVoice(expandHome(s.voiceProfilePath.trim()), s.voiceSection, rule, s.commitVoice, s.pushVoice);
+      if (!s.voiceProfilePath) throw new Error("No voice profile is set. Add one in the Reflect settings.");
+      result = await writers.saveVoice(expandHome(s.voiceProfilePath), s.voiceSection, rule, s.commitVoice, s.pushVoice);
     } else if (target === "claude") {
-      if (!s.claudeMdPath.trim()) throw new Error("No CLAUDE.md path is set. Add one in the Reflect settings.");
-      result = await writers.saveClaude(expandHome(s.claudeMdPath.trim()), rule);
+      if (!s.claudeMdPath) throw new Error("No CLAUDE.md path is set. Add one in the Reflect settings.");
+      result = await writers.saveClaude(expandHome(s.claudeMdPath), rule);
     } else {
       const saved = (await bb.storage.kv.get<string[]>(BRAIN_SAVED_KEY)) ?? [];
       const key = normaliseRule(rule);
-      result = await writers.saveBrain(s.brainCommand, rule, threadId, saved.includes(key));
+      result = await writers.saveBrain(s.brainCommand, rule, threadId, saved.includes(key), s.brainAfterCommand);
       if (result.status === "saved") await bb.storage.kv.set(BRAIN_SAVED_KEY, [...saved, key].slice(-500));
     }
     await setPending(threadId, null);
@@ -202,10 +221,10 @@ export default async function plugin(bb: BbPluginApi) {
       return { ok: true };
     },
     pending: async ({ threadId }) => {
-      const s = await settings.get();
+      const s = await destinations();
       return {
         candidate: await getPending(threadId),
-        targets: { voice: !!s.voiceProfilePath.trim(), claude: !!s.claudeMdPath.trim(), brain: !!s.brainCommand.trim() },
+        targets: { voice: !!s.voiceProfilePath, claude: !!s.claudeMdPath, brain: !!s.brainCommand },
       };
     },
     save: ({ threadId, id, target, rule }) => save(threadId, id, target, rule),
@@ -224,7 +243,7 @@ export default async function plugin(bb: BbPluginApi) {
       return { rule: hit?.rule ?? null, topic: hit?.topic ?? null };
     },
     paths: async () => {
-      const s = await settings.get();
+      const s = await destinations();
       return {
         enabled: s.enabled,
         voice: s.voiceProfilePath,
@@ -233,6 +252,7 @@ export default async function plugin(bb: BbPluginApi) {
         pushVoice: s.pushVoice,
         claude: s.claudeMdPath,
         brain: s.brainCommand,
+        brainAfter: s.brainAfterCommand,
       };
     },
   });
@@ -265,14 +285,16 @@ export default async function plugin(bb: BbPluginApi) {
         return { exitCode: 0, stdout: JSON.stringify(await getPending(parsed.data), null, 2) };
       }
       if (command === "paths") {
-        const s = await settings.get();
+        const s = await destinations();
         return {
           exitCode: 0,
           stdout: [
             `enabled:      ${s.enabled}`,
-            `voice:        ${s.voiceProfilePath || "(off)"}, section "${s.voiceSection}" (commit: ${s.commitVoice}, push: ${s.pushVoice})`,
-            `claude:       ${s.claudeMdPath || "(off)"}`,
-            `brain:        ${s.brainCommand || "(off)"}`,
+            `voice:        ${s.voiceProfilePath || "(off)"}, section "${s.voiceSection}" (commit: ${s.commitVoice}, push: ${s.pushVoice}) [${s.from.voiceProfilePath}]`,
+            `claude:       ${s.claudeMdPath || "(off)"} [${s.from.claudeMdPath}]`,
+            `brain:        ${s.brainCommand || "(off)"} [${s.from.brainCommand}]`,
+            `brain after:  ${s.brainAfterCommand || "(off)"} [${s.from.brainAfterCommand}]`,
+            `profile:      ${loadProfile().errors.join("; ") || "ok"}`,
             `backups:      /tmp/reflect/backups`,
           ].join("\n"),
         };

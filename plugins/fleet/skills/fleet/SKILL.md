@@ -5,7 +5,7 @@ description: See what is running on each of your Macs (the machines in your prof
 
 # Fleet
 
-Every Mac has its own bb; the machine ids, labels and roles come from the profile. With the community defaults there is one machine (this Mac) and nothing remote is active. Upgraded Fleet instances publish owner snapshots to Turso every 30 seconds and pick up accepted commands/messages every 10 seconds. If the broker is unavailable, the existing SSH alias of the always-on machine (its `sshAlias` in the profile) can carry bounded JSON on stdin to that machine's own Fleet. This uses existing authentication; it creates no services, account changes or credentials. Account visibility alone is not proof of an independent owner transport, especially on a restricted machine.
+Every Mac has its own bb; the machine ids, labels and roles come from the profile. With the community defaults there is one machine (this Mac) and nothing remote is active. Upgraded Fleet instances publish owner snapshots to the brain database every 30 seconds and pick up accepted commands/messages every 10 seconds. If the broker is unavailable, the existing SSH alias of the always-on machine (its `sshAlias` in the profile) can carry bounded JSON on stdin to that machine's own Fleet. This uses existing authentication; it creates no services, account changes or credentials. Account visibility alone is not proof of an independent owner transport, especially on a restricted machine.
 
 ## Commands
 - `bb fleet status [--json]`: each machine, whether it is online, what it can reach (NAS, VPN...), and its live and recent threads (with ids in `--json`).

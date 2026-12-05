@@ -2,6 +2,7 @@
 // their analytics, and a "Draft a post" button that starts a drafting chat.
 // The plugin never publishes; the chat drafts and asks the owner first.
 import { useCallback, useEffect, useState } from "react";
+import { useSavedState } from "./snapshot";
 import { useRpc } from "@get-bb/plugin-sdk/app";
 import { cn } from "@/lib/utils";
 import type { rpcContract } from "../server";
@@ -58,7 +59,7 @@ function PostRow({ p, queued }: { p: Post; queued?: boolean }) {
 export function SocialCard() {
   const rpc = useRpc<typeof rpcContract>();
   const { spawn, busy, ready } = useSpawn();
-  const [social, setSocial] = useState<Social | null>(null);
+  const [social, setSocial] = useSavedState<Social>("home_social");
   const load = useCallback(() => {
     rpc.call("home_social").then((v) => setSocial(v as Social), () => {});
   }, [rpc]);
@@ -72,7 +73,7 @@ export function SocialCard() {
     const recent = (social?.recent ?? []).slice(0, 5).map((p) => `- ${platformByKey(p.platform).name}: ${p.firstLine}`).join("\n");
     const prompt = [
       "Help me draft my next social post.",
-      "Work the content-desk way (use the content-desk skill, and the growth-marketer agent's positioning approach in ~/.claude/agents/growth-marketer.md), and write in my voice with the daniel-voice skill.",
+      "If I have a content or social-media skill or agent installed, use it, and write in my voice (with my writing-voice skill if one is installed).",
       `Connected accounts in Blotato: ${(social?.accounts ?? []).map((a) => `${platformByKey(a.platform).name} (${a.name})`).join(", ") || "unknown"}.`,
       recent ? `What I posted most recently, so you do not repeat it:\n${recent}` : "",
       "Ask me first what the post is about if it is not obvious, then give me drafts per platform.",

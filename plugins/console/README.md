@@ -46,7 +46,7 @@ The always-on Mac's chip in the row under the chat box (its label is the machine
 
 **Send when sub-agents finish**, in the same row, appears only while the chat has running sub-agents (child chats). It takes what you typed out of the chat box and holds it, then sends it to the chat once every sub-agent has finished. A pill shows "Held · waiting for 3 sub-agents"; its cross cancels the hold and puts the text back in the chat box. Holds are kept on the bb server, so a reload or restart does not lose them. "Finished" follows bb's own status, so a sub-agent counts until bb shows it idle or stopped.
 
-**Account chip** next to it (Claude and Codex chats, and the new-thread screen while a Claude or Codex model is picked): shows which Account Pooler account the chat runs on, for example "Claude · gmail" or "Codex · daniel". The menu lists that harness's accounts with weekly and session use, marks this chat's account and the one new chats go to, and lets you put any account first in that harness's failover order. The pool has no per-chat pin, so a running chat stays on its account and new chats stay on the pool's current account until it hits its limit; the chip never moves a chat or bypasses the pool.
+**Account chip** next to it (Claude and Codex chats, and the new-thread screen while a Claude or Codex model is picked): shows which Account Pooler account the chat runs on, for example "Claude · gmail" or "Codex · alex". The menu lists that harness's accounts with weekly and session use, marks this chat's account and the one new chats go to, and lets you put any account first in that harness's failover order. The pool has no per-chat pin, so a running chat stays on its account and new chats stay on the pool's current account until it hits its limit; the chip never moves a chat or bypasses the pool.
 
 **`::nav-chart`** directive for replies: `bars`, `stats`, `split` and `steps`. The bundled `navaigate-charts` skill tells agents how to use it.
 
@@ -90,7 +90,7 @@ A right-hand panel in every chat. **This run** maps the chat and every sub-agent
 
 ## Home
 
-A front page inside bb (sidebar, Home; or click the N mark in the rail's top card):
+A front page inside bb (sidebar, Home; or click the N mark in the rail's top card). It is split into tabs, one subject at a time, and opens on the tab you were last on: **BB Health** (only when ticked in Setup, see below), **Usage**, **Social Media**, **Email**, **Work** and **Money**. A section you have switched off has no tab.
 
 - **The NavAIgate mark.** The N on a flat disc; a thin blue arc turns round it while agents work, and rings ripple from it while Savvy listens or speaks. It also sits in the rail's top card, and in bb's sidebar header if you pick "NavAIgate" under Settings, Appearance.
 - **Brief.** One line from your latest daily brief, and a button to run today's on demand.
@@ -109,7 +109,22 @@ A front page inside bb (sidebar, Home; or click the N mark in the rail's top car
 - **Social.** Your Blotato accounts, the queue and the last eight published posts with views and likes where Blotato has them (LinkedIn gives none), read-only with the key from the Blotato MCP entry in `~/.claude.json`. **Draft a post** starts a chat that drafts in your voice and asks before anything is published.
 - **Audience.** A card per platform for YouTube subscribers and Instagram, X and LinkedIn followers, from public sources only: the YouTube channel page, and the public Instagram, X and LinkedIn profiles read in a throwaway headless Chrome (a fresh profile each time, never your own browser or a login). Linked profiles go in **Link profile**. Counts refresh every six hours; if a live read fails, the card shows the last reading with its date, and with none it says there is no live number. A daily snapshot gives the change over 7 days.
 - **Money.** Qonto balances, this month in and out, and recent transactions, read-only, once you add a Qonto API login and secret key in settings.
-- **Several companies.** Each Qonto organisation is grouped under its own label, accounts connected inside Qonto (such as Revolut) included, with a combined total in EUR. The login and secret key above are NavAIgate GmbH & Co. KG; add more in **More Qonto organisations** as `Label|login|secret`, one per line.
+- **Several companies.** Each Qonto organisation is grouped under its own label, accounts connected inside Qonto (such as Revolut) included, with a combined total in EUR. The login and secret key above are your first organisation; add more in **More Qonto organisations** as `Label|login|secret`, one per line.
+
+- **Gemini.** While an Antigravity chat runs on this Mac, the Usage tab and the usage card read what is left of your Google AI plan from the Antigravity command line's own local status (nothing signs in to Google) and show it as a Gemini row, each model group with its five-hour allowance. Untick **Gemini allowance from Antigravity** in Setup to stop it.
+
+## BB Health (NavFit)
+
+Off by default. Tick **BB Health** in Setup and reload the plugin, and Home gets a **BB Health** tab built on NavFit ([github.com/skyremote/navfit](https://github.com/skyremote/navfit)): Sleep, Recovery and Strain rings worked out from your own Oura ring and Apple Watch, each with a "Built from" line, places for Overview, Food, Recovery, Sleep, Strain and Workouts, a food log with kcal, protein, carbs and fat goals (type or dictate a meal), and a short written summary of the day under the rings. The scores are NavFit's own and are not medical advice.
+
+What to set up (nothing of anyone else's is pre-filled):
+
+1. **Oura.** Make your own app at Oura's developer site. Put `OURA_CLIENT_ID=` and `OURA_CLIENT_SECRET=` in `~/.config/navaigate/oura.env`, and its redirect address in `~/.config/navaigate/oura.redirect`: an https address of your bb ending in `/api/v1/plugins/navaigate-skin/http/oura/callback`. Then press Connect on the card.
+2. **Apple Watch, widget and workouts.** Install the NavFit iPhone app and point it at your bb address. The first time BB Health loads it makes a token in `~/.navaigate/health-ingest.token` (owner-only); give the app that token. The app then uses the routes `/health/ingest`, `/health/now`, `/health/days`, `/health/food` and `/health/workouts`, which refuse any request without it. An Apple Health export can also be imported on the card.
+3. **Meal figures and the day summary.** Each meal is worked out by a hidden Claude Code chat that is deleted after it answers, and so is the day's summary. Set the plugin setting **NavFit chat project** to the name of the bb project those chats should start in. Empty: meals are logged without figures. Nobody watches these chats, so they run in Auto, where a safety check blocks risky actions; the setting **NavFit hidden chat access** switches them to Full access only if Auto stops them.
+4. **Server mode (optional).** To keep NavFit on your own server instead of this Mac, run navfit-server, write `{"mode":"nas"}` to `~/.config/navaigate/navfit-mode.json`, put its addresses in the plugin setting **NavFit server addresses** (tried in order, for example a home address first and a public one last; each must be https://, except plain http:// to this Mac, a VPN address from 100.64 to 100.127 or a *.ts.net name, because the sign-in token travels with every request), and its two sign-in tokens in `~/.config/navaigate/navfit-reader.token` and `~/.config/navaigate/navfit-health.token` (owner-only). This Mac then keeps no NavFit data, timers or chats. `bb navfit mode` says which mode runs and where the card reads from.
+
+From any chat, `bb navfit food add "…"`, `bb navfit food list`, `bb navfit summary` and `bb navfit workout` work while BB Health is on, and the bundled `navfit-food` skill lets a chat log a meal for you.
 
 ## Inbox
 

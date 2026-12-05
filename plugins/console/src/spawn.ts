@@ -21,7 +21,7 @@ export function fullAccess<T extends Record<string, unknown>>(args: T) {
 
 /**
  * The project new work starts in. At home: the project on the NAS. Away, or until we know:
- * the project in the local NAS mirror, because starting a chat on the NAS over Tailscale hangs.
+ * the project in the local NAS mirror, because starting a chat on the NAS over a VPN hangs.
  * Both names come from the profile.
  */
 export function useWorkProject() {

@@ -1,6 +1,6 @@
 # Cache Clock
 
-Part of [BB Overlay](../../README.md), by [NavAIgate](https://navaigate.dev).
+Part of [NavAIgate Console](https://github.com/skyremote/navaigate-console) by [NavAIgate](https://navaigate.dev). Install, set-up and licence details are in the repository's main README.
 
 Claude keeps a saved copy of your chat (the prompt cache) for a limited time after each reply. While it is warm, your next message reads that copy for a small part of the normal price. Once it goes cold, the next message re-reads the whole chat at full price, which on a long chat can cost many times more.
 
@@ -12,7 +12,11 @@ Cache Clock puts a bar above the chat box on Claude Code chats:
 
 bb does not tell plugins how long the provider keeps the cache, so the length is a setting: 60 minutes on a Claude subscription (the default), 5 minutes with an API key.
 
-## Settings
+## Install and settings
+
+Needs bb 0.46 or later. Install from the Console release or from this folder with `bb plugin install .`. It works with no setup on Claude Code chats; nothing leaves the machine.
+
+Settings (`bb plugin config cache-clock`):
 
 - `ttlMinutes` (default `60`): `bb plugin config cache-clock set ttlMinutes 5`
 - `keepWarmMaxHours` (default `2`): `bb plugin config cache-clock set keepWarmMaxHours 4`

@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-navaigate-skin",
-  "version": "0.35.0",
+  "version": "0.36.1",
   "type": "module",
   "engines": {
     "bb": ">=0.48",
@@ -54,6 +54,8 @@
     "@elevenlabs/client": "^1.26.0",
     "@radix-ui/react-slot": "^1.3.0",
     "@radix-ui/react-tabs": "^1.2.1",
+    "fflate": "0.8.2",
+    "saxes": "6.0.0",
     "zod": "^4.3.6"
   },
   "devDependencies": {
@@ -69,6 +71,8 @@
     "@radix-ui/react-popover": "^1.1.19",
     "@radix-ui/react-select": "^2.3.3",
     "@radix-ui/react-tooltip": "^1.2.12",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^7.6.12",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
@@ -78,17 +82,20 @@
     "clsx": "^2.1.1",
     "cron-parser": "^5.5.0",
     "hono": "^4.11.9",
+    "jsdom": "^29.1.1",
     "sonner": "^1.7.4",
     "tailwind-merge": "^3.4.0",
     "typescript": "^5.7.0",
     "vaul": "^1.1.2",
-    "vitest": "^4.1.11",
-    "jsdom": "^29.1.1",
-    "@testing-library/dom": "^10.4.2",
-    "@testing-library/react": "^16.3.3"
+    "vitest": "^4.1.11"
   },
   "description": "Turn bb's sidebar into a run sheet: see what every harness is working on, tag and flag chats, and track to-dos that move on their own.",
   "author": "NavAIgate",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/skyremote/navaigate-console.git",
+    "directory": "plugins/console"
+  },
   "private": false,
   "files": [
     "app.tsx",
@@ -107,6 +114,22 @@
     "server-todo.ts",
     "server-voice.ts",
     "server-home.ts",
+    "server-oura.ts",
+    "server-apple-health.ts",
+    "server-health-ingest.ts",
+    "server-health-now.ts",
+    "server-health-days.ts",
+    "server-food.ts",
+    "health-data.ts",
+    "server-navfit.ts",
+    "server-navfit-nas.ts",
+    "server-navfit-mac.ts",
+    "server-workouts.ts",
+    "server-summary.ts",
+    "server-recovery.ts",
+    "server-recovery-audit.ts",
+    "navfit-scores.ts",
+    "server-gemini-usage.ts",
     "server-inbox.ts",
     "server-inbox-page.ts",
     "server-ask.ts",

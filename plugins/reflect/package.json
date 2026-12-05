@@ -1,7 +1,14 @@
 {
   "name": "bb-plugin-reflect",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
+  "description": "Spots a lasting rule in a message you send and offers to save it to your CLAUDE.md, your voice profile or your own notes tool.",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/skyremote/navaigate-console.git",
+    "directory": "plugins/reflect"
+  },
   "engines": {
     "bb": ">=0.46",
     "bbPluginSdk": ">=0.6.49"

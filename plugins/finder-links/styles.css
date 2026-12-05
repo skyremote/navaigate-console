@@ -1,5 +1,6 @@
 /* Finder Links: paths that exist get a quiet dotted underline; solid on hover. */
 code[data-fl="yes"],
+a[data-fl="yes"],
 a[data-fl="fix"] {
   cursor: pointer;
   text-decoration-line: underline;
@@ -8,6 +9,7 @@ a[data-fl="fix"] {
   text-underline-offset: 3px;
 }
 code[data-fl="yes"]:hover,
+a[data-fl="yes"]:hover,
 a[data-fl="fix"]:hover {
   text-decoration-style: solid;
   text-decoration-color: currentColor;

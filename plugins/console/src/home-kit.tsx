@@ -32,6 +32,11 @@ const CSS = `
 .nav-hk-tile:has(> button:focus-visible) { outline: 2px solid var(--ring); outline-offset: 1px }
 .nav-hk-hover { transition: background-color 150ms ${EASE}, opacity 150ms ${EASE} }
 .nav-hero-orbs { display: flex; width: 100%; justify-content: center }
+.nav-hk-seg { scrollbar-width: none; overscroll-behavior-x: contain }
+.nav-hk-seg::-webkit-scrollbar { display: none }
+.nav-hk-ticks { container-type: inline-size }
+.nav-hk-ticks > span { display: flex; justify-content: center; white-space: nowrap }
+@container (max-width: 560px) { .nav-hk-ticks.nav-hk-ticks-many > span:nth-child(even) { visibility: hidden } }
 .nav-hero-orbs [data-nav-part="session-orbs"] { justify-content: center }
 @media (prefers-reduced-motion: reduce) {
   .nav-hk-rise, .nav-hk-fade, .nav-hk-bar, .nav-hk-grow, .nav-hk-wipe, .nav-hk-pop, .nav-hk-row { animation: none !important }
@@ -179,7 +184,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, s
   const wrap = useRef<HTMLDivElement>(null);
   const ind = useSlideIndicator(wrap, (root) => Array.from(root.querySelectorAll<HTMLButtonElement>("button[data-value]")).find((b) => b.dataset.value === value), value);
   return (
-    <div ref={wrap} role="group" aria-label={label} data-nav-part="segmented" className="nav-hk-seg relative inline-flex shrink-0 items-center gap-0.5 rounded-[10px] bg-muted p-1">
+    <div ref={wrap} role="group" aria-label={label} data-nav-part="segmented" className="nav-hk-seg relative inline-flex max-w-full shrink-0 overflow-x-auto items-center gap-0.5 rounded-[10px] bg-muted p-1">
       {ind ? <span aria-hidden className="nav-hk-seg-ind pointer-events-none absolute left-0 top-1 bottom-1 rounded-md bg-card shadow-sm ring-1 ring-border" style={{ width: ind.w, transform: `translateX(${ind.x}px)` }} /> : null}
       {options.map((o) => {
         const on = o.value === value;
@@ -254,9 +259,10 @@ export function TrackBars({ bars, max = 100, height = 132, label, active, onActi
           );
         })}
       </div>
-      <div className="mt-2 flex gap-1.5 text-[11px] text-muted-foreground" style={tnum}>
+      {/* Labels never truncate: on a narrow card every other one hides, so "10" never reads as "1.". */}
+      <div className={cn("nav-hk-ticks mt-2 flex gap-1.5 text-[11px] text-muted-foreground", bars.length > 12 ? "nav-hk-ticks-many" : null)} style={tnum}>
         {bars.map((b, i) => (
-          <span key={b.key} className={cn("min-w-0 flex-1 truncate text-center", active === i ? "text-foreground" : null)} style={{ maxWidth: BAR_MAX_WIDTH }}>{b.tick}</span>
+          <span key={b.key} className={cn("min-w-0 flex-1", active === i ? "text-foreground" : null)} style={{ maxWidth: BAR_MAX_WIDTH }}>{b.tick}</span>
         ))}
       </div>
     </div>
@@ -268,13 +274,14 @@ export function TrackBars({ bars, max = 100, height = 132, label, active, onActi
  * `domain` is the window's start and end, so the unused part of the window
  * stays visibly empty.
  */
-export function AreaLine({ series, domain, height = 132, label, color = "var(--foreground)", marks = [] }: {
+export function AreaLine({ series, domain, height = 132, label, color = "var(--foreground)", marks = [], maxGap = Number.POSITIVE_INFINITY }: {
   series: Array<[number, number]>;
   domain: [number, number];
   height?: number;
   label: string;
   color?: string;
   marks?: number[];
+  maxGap?: number;
 }) {
   ensureHomeKitStyle();
   const W = 600;
@@ -283,8 +290,19 @@ export function AreaLine({ series, domain, height = 132, label, color = "var(--f
   const x = (t: number) => ((t - t0) / Math.max(1, t1 - t0)) * W;
   const y = (v: number) => height - (Math.max(0, Math.min(100, v)) / 100) * (height - 4) - 2;
   const pts = series.filter(([t]) => t >= t0 && t <= t1);
-  const line = pts.map(([t, v], i) => `${i ? "L" : "M"}${x(t).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
-  const area = pts.length > 1 ? `${line} L${x(pts[pts.length - 1][0]).toFixed(1)},${height} L${x(pts[0][0]).toFixed(1)},${height} Z` : "";
+  const parts: Array<Array<[number, number]>> = [];
+  for (const point of pts) {
+    const part = parts.at(-1);
+    if (part && point[0] - part.at(-1)![0] <= maxGap) part.push(point);
+    else parts.push([point]);
+  }
+  const paths = parts.map((part) => {
+    const line = part.map(([t, v], i) => `${i ? "L" : "M"}${x(t).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+    const area = part.length > 1 ? `${line} L${x(part[part.length - 1][0]).toFixed(1)},${height} L${x(part[0][0]).toFixed(1)},${height} Z` : "";
+    return { line, area };
+  });
+  const line = paths.map((p) => p.line).join(" ");
+  const area = paths.map((p) => p.area).filter(Boolean).join(" ");
   const last = pts[pts.length - 1];
   return (
     <svg data-nav-part="area-line" role="img" aria-label={label} viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" className="block w-full" style={{ height }}>

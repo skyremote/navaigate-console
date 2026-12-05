@@ -17,6 +17,7 @@ import type { rpcContract } from "../server";
 import { isTransientRpcFailure, rpcFlight } from "./rpc-flight";
 import { harnessOf } from "./shared";
 import { useVisibleRealtime } from "./visible-poll";
+import { sharedThreadContext } from "./thread-context-shared";
 import { localActiveThread } from "./native-sessions";
 import { UsageHover } from "./usage-card";
 
@@ -374,7 +375,7 @@ export function UsageDock() {
     async () => {
       if (!threadId || !slot) return;
       const requestedThread = threadId;
-      const r = (await sdk.threads.context({ threadId })) as unknown as {
+      const r = (await sharedThreadContext(sdk, threadId)) as unknown as {
         usage: null | {
           usedTokens?: number | null;
           modelContextWindow?: number | null;

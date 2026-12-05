@@ -12,6 +12,7 @@ import type { InboxMessage, InboxPageData, InboxPageItem, InboxRun } from "../se
 import { BrandIcon } from "./brand-icons";
 import { replyPrompt } from "./inbox";
 import { rpcFlight } from "./rpc-flight";
+import { clearSnapsWhere, readSnap, writeSnap } from "./snapshot";
 import { useVisiblePoll } from "./visible-poll";
 import { PILES, PILE_IDS, REPLY_RULE, URGENCY_LEVELS, type PileId } from "./piles";
 import { LIVE, Lattice, caps, tnum } from "./shared";
@@ -246,6 +247,18 @@ function NumUp({ value, fmt, play }: { value: number; fmt: (x: number) => string
 
 // ---------- Page ----------
 
+/** Bodies of the emails opened in this app session (memory only, never saved to disk). Failed reads are not kept. */
+// Bodies opened in this app session, keyed by account and message ID, newest last, capped.
+const openedBodies = new Map<string, InboxMessage>();
+const MAX_BODIES = 64;
+function keepBody(k: string, m: InboxMessage): void {
+  openedBodies.delete(k);
+  openedBodies.set(k, m);
+  while (openedBodies.size > MAX_BODIES) openedBodies.delete(openedBodies.keys().next().value as string);
+}
+/** One message across accounts: the same ID can exist in two Gmail accounts. */
+const msgKey = (m: { account: string; id: string }) => `${m.account}\u0000${m.id}`;
+
 export function InboxPage() {
   useInboxStyle();
   const rpc = useRpc<typeof rpcContract>();
@@ -257,7 +270,8 @@ export function InboxPage() {
   const [folder, setFolder] = useState<Folder>("inbox");
   const [filter, setFilter] = useState<Filter>(null);
   const [view, setView] = useState<View>("list");
-  const [page, setPage] = useState<InboxPageData | null>(null);
+  // Starts from the list saved earlier in this app session (src/snapshot.ts); the fresh answer replaces it.
+  const [page, setPage] = useState<InboxPageData | null>(() => readSnap<InboxPageData>("inbox_list:7")?.value ?? null);
   const [loading, setLoading] = useState(false);
   const [sorting, setSorting] = useState<Sorting | null>(null);
   const [justRan, setJustRan] = useState<InboxRun | null>(null);
@@ -266,25 +280,44 @@ export function InboxPage() {
 
   const sortingRef = useRef(false);
   sortingRef.current = !!sorting?.running;
+  // Only the latest request may draw: a 30-day list that answers after the user went back to 7 days
+  // (or the other way round) is saved under its own range but never shown under the wrong one.
+  const latest = useRef(0);
   const load = useCallback(
-    async (refresh = false, fresh = refresh) => {
+    async (refresh = false, fresh = refresh, ttlMs?: number) => {
+      const mine = ++latest.current;
       setLoading(true);
       try {
-        const p = (await rpcFlight().call(`inbox_list:${days}:${refresh ? "refresh" : "read"}`, () => rpc.call("inbox_list", { days, refresh }), { fresh })) as InboxPageData;
+        const p = (await rpcFlight().call(`inbox_list:${days}:${refresh ? "refresh" : "read"}`, () => rpc.call("inbox_list", { days, refresh }), { fresh, ttlMs })) as InboxPageData;
+        // A late answer is neither saved nor drawn.
+        if (mine !== latest.current) return null;
+        if (p.configured && !p.error) writeSnap(`inbox_list:${days}`, p);
+        else if (p.configured === false) {
+          // Explicitly disconnected: forget saved lists and opened bodies.
+          clearSnapsWhere("inbox_list:");
+          openedBodies.clear();
+        }
         setPage(p);
         return p;
       } catch (e) {
-        toast.error("Could not read the inbox", { description: e instanceof Error ? e.message : String(e) });
+        if (mine === latest.current) toast.error("Could not read the inbox", { description: e instanceof Error ? e.message : String(e) });
         return null;
       } finally {
-        setLoading(false);
+        if (mine === latest.current) setLoading(false);
       }
     },
     [rpc, days],
   );
   useEffect(() => {
-    void load();
-  }, [load]);
+    // Switching between 7 and 30 days shows that range's saved list while the fresh one loads.
+    const saved = readSnap<InboxPageData>(`inbox_list:${days}`)?.value;
+    // With nothing saved for this range, clear the other range's list so it never shows under the wrong label.
+    setPage(saved ?? null);
+    // A saved list skips the short front-end reuse window so a background read starts; rpcFlight still dedupes and backs off.
+    void load(false, false, saved ? 0 : undefined);
+    // On unmount or range change, retire this request so an old answer never writes the session cache.
+    return () => { latest.current++; };
+  }, [load, days]);
   useVisiblePoll(() => { if (!sortingRef.current) void load(); }, 5 * 60_000);
 
   // Pick up a sort that is already running (another window, or a reload mid-sort).
@@ -331,7 +364,7 @@ export function InboxPage() {
   const unsortedAll = all.length - sortedAll;
   const midnight = new Date(new Date().setHours(0, 0, 0, 0)).getTime();
   const today = all.filter((i) => new Date(i.receivedAt).getTime() >= midnight).length;
-  const open = openId ? items.find((i) => i.id === openId) ?? null : null;
+  const open = openId ? items.find((i) => msgKey(i) === openId) ?? null : null;
 
   // ---------- FLIP ----------
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -663,25 +696,31 @@ export function InboxPage() {
   }, [sorting?.running, rpc, load]);
 
   // ---------- Reading pane ----------
-  const bodies = useRef(new Map<string, InboxMessage | { error: string }>());
+  // Emails opened in this app session stay read, so going back to one does not fetch it again.
+  // A failure lives only while that email stays open: it is never cached, so the next open tries again.
+  const [failed, setFailed] = useState<{ key: string; error: string } | null>(null);
   const [, bump] = useState(0);
+  const openKey = open ? msgKey(open) : null;
   useEffect(() => {
-    if (!open || bodies.current.has(open.id)) return;
+    setFailed(null);
+    if (!open || !openKey || openedBodies.has(openKey)) return;
     let live = true;
     rpc.call("inbox_message", { account: open.account, id: open.id }).then(
       (m) => {
-        bodies.current.set(open.id, m);
-        if (live) bump((x) => x + 1);
+        if (!live) return;
+        keepBody(openKey, m);
+        bump((x) => x + 1);
       },
       (e) => {
-        bodies.current.set(open.id, { error: e instanceof Error ? e.message : String(e) });
-        if (live) bump((x) => x + 1);
+        if (live) setFailed({ key: openKey, error: e instanceof Error ? e.message : String(e) });
       },
     );
     return () => {
       live = false;
     };
-  }, [open, rpc]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openKey, rpc]);
+  const openBody = openKey ? openedBodies.get(openKey) ?? (failed?.key === openKey ? { error: failed.error } : null) : null;
   useEffect(() => {
     const k = (e: globalThis.KeyboardEvent) => e.key === "Escape" && setOpenId(null);
     window.addEventListener("keydown", k);
@@ -944,7 +983,7 @@ export function InboxPage() {
             ) : view === "list" || folder !== "inbox" ? (
               <div key="list">
                 {shown.map((m) => (
-                  <ListRow key={m.id} m={m} open={openId === m.id} onOpen={() => setOpenId(m.id)} />
+                  <ListRow key={msgKey(m)} m={m} open={openId === msgKey(m)} onOpen={() => setOpenId(msgKey(m))} />
                 ))}
               </div>
             ) : (
@@ -967,7 +1006,7 @@ export function InboxPage() {
           </div>
         </main>
 
-        {open ? <Reader m={open} body={bodies.current.get(open.id) ?? null} onClose={() => setOpenId(null)} onHand={() => hand(open)} handing={busy === open.id} canHand={ready && !busy} reduced={reduced} /> : null}
+        {open ? <Reader m={open} body={openBody} onClose={() => setOpenId(null)} onHand={() => hand(open)} handing={busy === open.id} canHand={ready && !busy} reduced={reduced} /> : null}
       </div>
     </div>
   );
@@ -1081,13 +1120,13 @@ function PileCard({
         {rows.length === 0 ? <div className="px-3.5 py-2 text-[12px] text-muted-foreground">Nobody is waiting on you today</div> : null}
         {visible.map((m) => (
           <div
-            key={m.id}
+            key={msgKey(m)}
             role="button"
             tabIndex={0}
             data-flip={m.id}
-            onClick={() => onOpen(m.id)}
-            onKeyDown={activate(() => onOpen(m.id))}
-            className={cn("relative z-[1] grid cursor-pointer grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-3.5 py-1.5 outline-none hover:bg-muted/50 focus-visible:bg-muted/60", openId === m.id && "bg-muted/70")}
+            onClick={() => onOpen(msgKey(m))}
+            onKeyDown={activate(() => onOpen(msgKey(m)))}
+            className={cn("relative z-[1] grid cursor-pointer grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-3.5 py-1.5 outline-none hover:bg-muted/50 focus-visible:bg-muted/60", openId === msgKey(m) && "bg-muted/70")}
           >
             <Avatar from={m.from} size={24} />
             <div className="min-w-0">

@@ -192,7 +192,7 @@ export class Writers {
   }
 
   /** Run the user's "second brain" command. `{rule}` and `{thread}` are replaced inside each argument; no shell is involved. */
-  async saveBrain(template: string, rule: string, threadId: string, alreadySaved: boolean): Promise<SaveResult> {
+  async saveBrain(template: string, rule: string, threadId: string, alreadySaved: boolean, afterTemplate = ""): Promise<SaveResult> {
     const argv = splitCommand(template);
     if (argv.length === 0) throw new Error("No second-brain command is set.");
     const where = `your second brain (${basename(argv[0])})`;
@@ -200,7 +200,16 @@ export class Writers {
     const filled = argv.map((a) => a.replaceAll("{rule}", rule).replaceAll("{thread}", threadId));
     const result = await this.run(expandHome(filled[0]), filled.slice(1));
     if (result.code !== 0) throw new Error(`The second-brain command failed: ${firstLine(result.stderr || result.stdout)}`);
-    return { target: "brain", status: "saved", where, note: null };
+    // Optional follow-up, e.g. a sync. Its failure never undoes the save.
+    const after = splitCommand(afterTemplate).map((a) => a.replaceAll("{thread}", threadId));
+    if (after.length === 0) return { target: "brain", status: "saved", where, note: null };
+    const followUp = await this.run(expandHome(after[0]), after.slice(1));
+    return {
+      target: "brain",
+      status: "saved",
+      where,
+      note: followUp.code === 0 ? "Saved, and the follow-up command ran." : `Saved, but the follow-up command failed: ${firstLine(followUp.stderr || followUp.stdout)}`,
+    };
   }
 }
 

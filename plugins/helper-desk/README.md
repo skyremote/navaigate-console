@@ -2,6 +2,13 @@
 
 Shows what sub-agents are doing while an agent works, modelled on Ben AI's Helper Desk mod.
 
+## Install and set up
+
+- Needs bb 0.46 or later on macOS. Install from this folder with `bb plugin install .` (or from the Console release); `dist/` is built by `bb plugin build`.
+- Works with no setup. It reads the chat's own bb events and the Claude Code sub-agent transcripts on this machine; nothing leaves the machine.
+- Settings (`bb plugin config helper-desk`): **Auto-hide finished agents** (`autoHide`, on), **Seconds to keep finished agents on screen** (`hideDelaySeconds`, 8) and **Show the coach companion** (`companion`, on).
+- Optional: the NavAIgate Console setup picker can switch the mascots off. Helper Desk reads that choice from the shared profile file (see `profile/README.md`); with no profile file every feature is on.
+
 - **Taskbar** above the composer: purple progress bar, "Tasks n/m" (to-do list) or "Agents n/m" (sub-agent batch when there is no to-do list), percentage, close button, and "Now: ..." line.
 - **Orchestrator card**, pinned at the top of Live and always present: a mascot as the lead's face (3D by default, the original pixel sprites in the Pixel style) (picked from the chat's thread id, see Mascots; it walks while the lead works and blinks while it waits), "Lead · <model>", its state (Working, Waiting for you, or Needs you when an interaction is pending or the turn errored), a one-line activity ("Running install.sh", "Reading README.md", "Thinking", "Writing reply"), context used ("288k · 29%") and the estimated session cost.
 - **Agent tree**: sub-agents hang under the lead on connector lines in each agent's colour. A pulse travels down on launch, a signal loops while running, and a pulse travels back up when an agent finishes, then the card hops, ticks and slides away. Nested sub-agents indent one more level. When idle, a thin dashed "No agents running · View history" row hangs under the lead.

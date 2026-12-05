@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# NavAIgate Console 1.16.0, from NavAIgate (the project was called BB Overlay before 2 November 2026 and now lives at skyremote/navaigate-console).
+# NavAIgate Console 1.17.1, from NavAIgate (the project was called BB Overlay before 2 November 2026 and now lives at skyremote/navaigate-console).
 # A fresh install gets the Console: one sidebar and Home page, with a setup screen
 # where you tick the features you want. --edition simple|pro only picks which
 # starting preset the setup screen offers (default simple); Pro also installs
@@ -141,7 +141,7 @@ main() {
     return 1
   }
   if version_lt "$BB_VERSION" "$MIN_BB"; then
-    die "NavAIgate Console 1.16 needs bb $MIN_BB or later. Update bb first, then run this again."
+    die "NavAIgate Console 1.17 needs bb $MIN_BB or later. Update bb first, then run this again."
   fi
 
   PLUGIN_LIST="$(bb plugin list 2>/dev/null)" || die "bb is installed but not answering. Open the bb app, wait for it to load, then run this again."
@@ -402,6 +402,22 @@ main() {
     ensure duo-layout "Duo Layout (phone layout)" "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin duo-layout
     if [ "$MODE" = console ]; then
       ensure navmotion-skin "Markdown plugin (NavMotion Skin)" "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin navmotion-skin
+      # New in 1.17: small helpers that need no setup.
+      ensure agent-flow "Agent Flow" "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin agent-flow
+      ensure inline-images "Inline Images" "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin inline-images
+      ensure dock "Dock" "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin dock
+      if version_lt "$BB_VERSION" "0.49"; then
+        OUTCOME+=("[skipped]    Add MCP needs bb 0.49 or later")
+      else
+        ensure add-mcp "Add MCP" "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin add-mcp
+      fi
+      # New in 1.17.1: Paper and Slate, an optional theme. It only adds a choice
+      # under Settings > Appearance > Palette; the installer never selects it.
+      if version_lt "$BB_VERSION" "0.50"; then
+        OUTCOME+=("[skipped]    Paper and Slate needs bb 0.50 or later")
+      else
+        ensure paper-slate "Paper and Slate (optional theme)" "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin paper-slate
+      fi
     fi
   fi
   if [ "$MODE" = console ]; then
@@ -413,6 +429,13 @@ main() {
       ensure prompt-stack "Prompt Stack" "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin prompt-stack
       ensure kanban Kanban "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin kanban
       ensure finder-links "Finder Links" "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin finder-links
+      # New in 1.17: they read your own sources, so they need a short setup.
+      if version_lt "$BB_VERSION" "0.49"; then
+        OUTCOME+=("[skipped]    Daily Brief and Navi need bb 0.49 or later")
+      else
+        ensure daily-brief "Daily Brief" "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin daily-brief
+        ensure navi "Navi (call notes)" "$NAV_MATCH" "git:${REPO_URL}@${REPO_REF}" --plugin navi
+      fi
       FALLBACK="$PF_FALLBACK" ensure project-folders "Projects & Sections" "$PF_MATCH" "$PF_SOURCE"
       ensure agent-board "Agent Board" "$AB_MATCH" "$AB_SOURCE"
       ensure tasks "Tasks (built into bb)" "" tasks

@@ -20,6 +20,7 @@ import https from "node:https";
 import os from "node:os";
 import path from "node:path";
 import { BODY_CHARS_PER_TOKEN, FIRST_WORDS_MAX_CHARS, LOCAL_OUTPUT_TOKENS, SKILL_LISTING_BUDGET_FRACTION } from "./src/local-loadout";
+import { LOCAL_LEVEL, isRefusedLocalLevel } from "./src/session-profile";
 import { localRootProblem } from "./server-local-loadout";
 import { LMSTUDIO, LMSTUDIO_PREFIX, LOCAL_WINDOW_TOKENS, OLLAMA_BASE, lmStudioModel, OLLAMA_ELSEWHERE_REASON, REMOTE_REASON, isLmStudio, isRemoteModel, lmStudioReady, ollamaName } from "./server-local-models";
 
@@ -86,9 +87,17 @@ export function repairMessages(messages: Message[]): Message[] {
   return out;
 }
 
-/** The request as Ollama should get it: its own model name, the repaired messages, nothing else changed. */
+/**
+ * The request as Ollama should get it: its own model name, the repaired messages, and a thinking effort
+ * the model accepts. Nothing else changed.
+ */
 export function rewriteRequest(body: Json, model: string): Json {
   const next: Json = { ...body, model };
+  // The picker no longer offers a refused level, but a chat started before that, a retry of its failed
+  // turn or a turn sent from the command line can still carry one. The model would refuse the whole
+  // request ("Unexpected reasoning effort max"), so it is sent as High.
+  const config = body.output_config;
+  if (config && typeof config === "object" && !Array.isArray(config) && isRefusedLocalLevel((config as Json).effort)) next.output_config = { ...(config as Json), effort: LOCAL_LEVEL };
   // Claude Code opens every request with a billing line whose code changes each time. Left in, that
   // one change at the very top makes a local model read the whole prompt again on every turn.
   if (Array.isArray(body.system)) next.system = (body.system as Block[]).filter((b) => !(typeof b?.text === "string" && b.text.startsWith("x-anthropic-billing-header")));

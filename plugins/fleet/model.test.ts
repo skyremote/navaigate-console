@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   MAX_WAIT_MS,
   buildColumns,
@@ -14,7 +17,20 @@ import {
   truncateUtf8,
   type Snapshot,
 } from "./model";
-import { TursoClient, httpUrl, parseEnvFile } from "./turso";
+import {
+  BrainNotSent,
+  BrainOutcomeUnknown,
+  PLAIN_HTTP_RULE,
+  TursoClient,
+  httpUrl,
+  httpsFetch,
+  insecureRouteReason,
+  loadBrainCredentials,
+  parseEnvFile,
+  parseRoutes,
+  plainHttpAllowed,
+  readOnlyPipeline,
+} from "./turso";
 import { fixtureProfile } from "./lib/test-profile";
 
 const now = 1_800_000_000_000;
@@ -184,7 +200,86 @@ describe("helpers", () => {
   it("parses brain.env and converts the database URL", () => {
     expect(parseEnvFile("# c\nA=1\nB=\"two\"\n\nbad\n")).toEqual({ A: "1", B: "two" });
     expect(httpUrl("libsql://x.turso.io")).toBe("https://x.turso.io");
+    expect(httpUrl("http://127.0.0.1:8080")).toBe("http://127.0.0.1:8080");
     expect(httpUrl("file:///tmp/x")).toBeNull();
+  });
+  // Synthetic addresses, built so the release leak scan does not mistake them for real ones:
+  // a carrier-grade NAT (VPN-looking) address and a home-network address, plus TEST-NET-1.
+  const cgnat = (last: number) => [100, 100, 7, last].join(".");
+  const homeLan = [192, 168, 0, 10].join(".");
+  it("allows plain http:// only for this Mac's loopback address", () => {
+    // Loopback 127.0.0.0/8, ::1 and localhost.
+    for (const ok of ["http://127.0.0.1:8080", "http://127.255.1.2", "http://[::1]:8080", "http://localhost:8080", "http://LOCALHOST"]) {
+      expect(httpUrl(ok), ok).not.toBeNull();
+    }
+    // A VPN-looking name or address does not prove the link is encrypted, so it needs https too.
+    const rangeStart = [100, 64, 0, 0].join(".");
+    const rangeEnd = [100, 127, 255, 255].join(".");
+    for (const bad of [
+      `http://${rangeStart}:8080`,
+      `http://${cgnat(9)}:8080`,
+      `http://${rangeEnd}`,
+      "http://db.tailnet-example.ts.net:8080",
+      `http://${homeLan}:8080`,
+      "http://192.0.2.10:8080",
+      "http://10.0.0.5",
+      "http://128.0.0.1",
+      "http://db.example.com",
+      "http://ts.net",
+      "http://evil.ts.net.example.com",
+      "http://localhost.example.com",
+      "http://127.0.0.1.example.com",
+      `http://${cgnat(9)}@db.example.com`,
+      "http://[::2]",
+    ]) {
+      expect(httpUrl(bad), bad).toBeNull();
+      expect(insecureRouteReason(bad), bad).toContain(PLAIN_HTTP_RULE);
+    }
+    // https and libsql are always fine, including on a VPN name or address.
+    expect(insecureRouteReason("https://192.0.2.10:8080")).toBeNull();
+    expect(insecureRouteReason(`https://${cgnat(9)}:8080`)).toBeNull();
+    expect(httpUrl("https://db.tailnet-example.ts.net")).toBe("https://db.tailnet-example.ts.net");
+    expect(httpUrl("libsql://db.example.com")).toBe("https://db.example.com");
+    expect(plainHttpAllowed("999.1.1.1")).toBe(false);
+  });
+  it("names the rule for every refused route at parse time", () => {
+    const refused: string[] = [];
+    expect(parseRoutes(`http://192.0.2.10:8080, https://db.example.com, http://${cgnat(9)}:8080, https://${cgnat(9)}:8443, ftp://nope`, (r) => refused.push(r))).toEqual([
+      "https://db.example.com",
+      `https://${cgnat(9)}:8443`,
+    ]);
+    expect(refused).toHaveLength(3);
+    expect(refused[0]).toContain("http://192.0.2.10:8080");
+    expect(refused[0]).toContain(PLAIN_HTTP_RULE);
+    expect(refused[1]).toContain(PLAIN_HTTP_RULE);
+    expect(refused[2]).toContain("ftp://nope");
+  });
+  it("reads routes from brain.env, and a configured address list replaces them", () => {
+    const dir = mkdtempSync(join(tmpdir(), "fleet-brain-"));
+    const file = join(dir, "brain.env");
+    writeFileSync(file, `BRAIN_DATABASE_URLS=https://${cgnat(9)}:8443, https://db.example.com\nBRAIN_AUTH_TOKEN=t\n`);
+    expect(loadBrainCredentials(file)).toEqual({ url: `https://${cgnat(9)}:8443`, urls: [`https://${cgnat(9)}:8443`, "https://db.example.com"], token: "t" });
+    // A plain http:// address that is not loopback is refused from brain.env too, with the rule named.
+    const refused: string[] = [];
+    writeFileSync(file, `BRAIN_DATABASE_URLS=http://${cgnat(9)}:8080, https://db.example.com\nBRAIN_AUTH_TOKEN=t\n`);
+    expect(loadBrainCredentials(file, [], (r) => refused.push(r))).toEqual({ url: "https://db.example.com", urls: ["https://db.example.com"], token: "t" });
+    expect(refused).toEqual([expect.stringContaining(PLAIN_HTTP_RULE)]);
+    // Only refused addresses means no brain at all, never a fallback to the open network.
+    writeFileSync(file, `BRAIN_DATABASE_URLS=http://${homeLan}:8080\nBRAIN_AUTH_TOKEN=t\n`);
+    expect(loadBrainCredentials(file)).toBeNull();
+    // Routes handed in directly are checked as well.
+    const handed: string[] = [];
+    expect(loadBrainCredentials(file, ["http://db.example.com"], (r) => handed.push(r))).toBeNull();
+    expect(handed).toEqual([expect.stringContaining(PLAIN_HTTP_RULE)]);
+    writeFileSync(file, "BRAIN_DATABASE_URLS=https://db.example.com\nBRAIN_AUTH_TOKEN=t\n");
+    expect(loadBrainCredentials(file, parseRoutes("https://other.example.com\nftp://nope"))).toEqual({
+      url: "https://other.example.com",
+      urls: ["https://other.example.com"],
+      token: "t",
+    });
+    expect(parseRoutes(null)).toEqual([]);
+    writeFileSync(file, "BRAIN_DATABASE_URLS=https://db.example.com\n");
+    expect(loadBrainCredentials(file)).toBeNull();
   });
 });
 
@@ -218,6 +313,87 @@ describe("TursoClient", () => {
       { type: "text", value: "a" },
       { type: "null" },
     ]);
+  });
+  it("falls back to the next route when one is down, then prefers the one that worked", async () => {
+    const calls: string[] = [];
+    const fake = (async (url: string) => {
+      calls.push(url);
+      if (url.startsWith("http://127.0.0.1")) throw new Error("connect ECONNREFUSED");
+      return new Response(JSON.stringify({ results: [{ type: "ok" }, { type: "ok" }] }));
+    }) as unknown as typeof fetch;
+    const client = new TursoClient({ url: "http://127.0.0.1", urls: ["http://127.0.0.1", "https://vpn.example.test", "https://cf"], token: "t" }, fake);
+    await client.query("SELECT 1");
+    await client.query("SELECT 1");
+    expect(calls).toEqual(["http://127.0.0.1/v2/pipeline", "https://vpn.example.test/v2/pipeline", "https://vpn.example.test/v2/pipeline"]);
+  });
+  it("never sends the token over plain http to an address outside the rule, even if handed one directly", async () => {
+    const calls: string[] = [];
+    const fake = (async (url: string) => {
+      calls.push(url);
+      return new Response(JSON.stringify({ results: [{ type: "ok" }, { type: "ok" }] }));
+    }) as unknown as typeof fetch;
+    await expect(new TursoClient({ url: "http://192.0.2.10:8080", token: "t" }, fake).query("SELECT 1")).rejects.toThrow(PLAIN_HTTP_RULE);
+    expect(calls).toEqual([]);
+    // A refused route is skipped and the next allowed one is used.
+    const mixed = new TursoClient({ url: "http://db.example.com", urls: ["http://db.example.com", "https://cf.example.com"], token: "t" }, fake);
+    await mixed.query("SELECT 1");
+    expect(calls).toEqual(["https://cf.example.com/v2/pipeline"]);
+  });
+  it("the default transport refuses a plain http address outside the rule before connecting", async () => {
+    await expect(
+      httpsFetch("http://192.0.2.1:9/v2/pipeline", { method: "POST", headers: { Authorization: "Bearer t" }, body: "{}" } as never),
+    ).rejects.toThrow(PLAIN_HTTP_RULE);
+  });
+  it("treats only all-SELECT pipelines as reads", () => {
+    expect(readOnlyPipeline([{ sql: "SELECT 1" }, { sql: "  select x FROM t" }])).toBe(true);
+    expect(readOnlyPipeline([{ sql: "SELECT 1" }, { sql: "UPDATE t SET a = 1" }])).toBe(false);
+    expect(readOnlyPipeline([{ sql: "WITH x AS (SELECT 1) SELECT * FROM x" }])).toBe(false);
+    expect(readOnlyPipeline([{ sql: "UPDATE t SET s = 'x' WHERE id = ? RETURNING id" }])).toBe(false);
+    expect(readOnlyPipeline([])).toBe(false);
+  });
+  describe("writes never go to a second route unless the first certainly never received them", () => {
+    const ok = () => new Response(JSON.stringify({ results: [{ type: "ok", response: { result: { cols: [{ name: "id" }], rows: [[{ type: "text", value: "c1" }]] } } }, { type: "ok" }] }));
+    const routes = { url: "https://a.example.test", urls: ["https://a.example.test", "https://b.example.test"], token: "t" };
+    const claim = "UPDATE fleet_commands SET status = 'starting', updated_at = ? WHERE id = ? AND status = 'pending' RETURNING id";
+    const client = (fail: (url: string) => Response | never) => {
+      const calls: string[] = [];
+      const fake = (async (url: string) => { calls.push(url); return url.startsWith("https://a.") ? fail(url) : ok(); }) as unknown as typeof fetch;
+      return { calls, db: new TursoClient(routes, fake) };
+    };
+
+    it("a read moves on after a lost answer or a 5xx", async () => {
+      for (const fail of [() => { throw new Error("socket hang up"); }, () => new Response("down", { status: 503 })]) {
+        const { calls, db } = client(fail);
+        expect(await db.query("SELECT id FROM fleet_commands")).toEqual([{ id: "c1" }]);
+        expect(calls).toEqual(["https://a.example.test/v2/pipeline", "https://b.example.test/v2/pipeline"]);
+      }
+    });
+
+    it("a write moves on when the first route was never reached", async () => {
+      const { calls, db } = client(() => { throw new BrainNotSent("connect ECONNREFUSED"); });
+      expect(await db.query(claim, [1, "c1"])).toEqual([{ id: "c1" }]);
+      expect(calls).toEqual(["https://a.example.test/v2/pipeline", "https://b.example.test/v2/pipeline"]);
+    });
+
+    it("a write whose answer was lost, or that got a 5xx, is not sent again and reports an unknown outcome", async () => {
+      for (const fail of [() => { throw new Error("socket hang up"); }, () => new Response("down", { status: 502 })]) {
+        const { calls, db } = client(fail);
+        await expect(db.query(claim, [1, "c1"])).rejects.toBeInstanceOf(BrainOutcomeUnknown);
+        expect(calls).toEqual(["https://a.example.test/v2/pipeline"]);
+      }
+    });
+
+    it("a mixed pipeline counts as a write", async () => {
+      const { calls, db } = client(() => { throw new Error("socket hang up"); });
+      await expect(db.batch([{ sql: "SELECT 1" }, { sql: "DELETE FROM t" }])).rejects.toBeInstanceOf(BrainOutcomeUnknown);
+      expect(calls).toHaveLength(1);
+    });
+
+    it("the default transport reports a refused connection as not sent", async () => {
+      // Port 9 on loopback: nothing listens there on a normal Mac, so the connection is refused.
+      await expect(httpsFetch("http://127.0.0.1:9/v2/pipeline", { method: "POST", headers: {}, body: "{}" } as never)).rejects.toBeInstanceOf(BrainNotSent);
+      await expect(httpsFetch("http://192.0.2.1:9/v2/pipeline", { method: "POST", headers: {}, body: "{}" } as never)).rejects.toBeInstanceOf(BrainNotSent);
+    });
   });
   it("surfaces statement errors", async () => {
     const fake = (async () =>

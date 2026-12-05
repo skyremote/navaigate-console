@@ -1,0 +1,327 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap");
+
+
+/*
+  Paper and Slate — bb theme v1 (4 December 2026)
+  Light is warm paper: #f3f2ed ground, #141413 ink, beige hairlines (#dcd9cb),
+  one dusk blue (#2c50c0) that means "live". Dark is slate: #1f2023 ground,
+  lifted cards (#2a2c32, #33353c) with a bright top edge, periwinkle for
+  "live" and lime for "done". Colours sampled from reference screenshots
+  of calm writing and fitness apps on 4 December 2026. Every text ink clears
+  4.5:1 on every surface it sits on (ground, sidebar, card, hover, selected).
+
+  Built on a full copy of the NavAIgate theme (navaigate.css v2), so the
+  fonts, the terminal palette and the micro-interactions carry over.
+*/
+
+:root,
+.light {
+  --canvas: #f3f2ed;
+  --ink: #141413;
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: #fbfaf6;
+  --card-foreground: var(--ink);
+  --popover: #fdfcf9;
+  --popover-foreground: var(--ink);
+
+  --primary: #141413;
+  --primary-foreground: #f3f2ed;
+  --ring: #2c50c0;
+  --sidebar-ring: #2c50c0;
+  --surface-selected: #e2dfd5;
+  --surface-selected-border: #c7c3b3;
+
+  --sidebar: #eceae3;
+  --sidebar-foreground: #141413;
+  --sidebar-accent: #e2dfd5;
+  --sidebar-accent-foreground: #141413;
+  --sidebar-border: #dcd9cb;
+  --border: #dcd9cb;
+  --border-hairline: #e6e3d8;
+  --border-seam: #dcd9cb;
+  --input: #7c796d;
+  --muted: #eceae3;
+  --secondary: #eceae3;
+  --secondary-foreground: #141413;
+  --accent: #e9e6dc;
+  --accent-foreground: #141413;
+  --state-hover: #e9e6dc;
+  --state-active: #dedbcf;
+  --surface-raised: #fdfcf9;
+  --surface-raised-solid: #fdfcf9;
+  --surface-recessed: #eceae3;
+  --surface-recessed-solid: #eceae3;
+  --surface-recessed-soft-solid: #f0eee8;
+
+  --muted-foreground: #5a5850;
+  --subtle-foreground: #5a5850;
+  --readback-foreground: #5a5850;
+
+  --destructive: #c4302a;
+  --destructive-foreground: #ffffff;
+  --destructive-text: #b3261b;
+  --warning: #b4500f;
+  --warning-text: #9a4208;
+  --attention: #2c50c0;
+  --attention-foreground: #ffffff;
+  --success: #1c6636;
+  --success-foreground: #1c6636;
+  --diff-added: #1c6636;
+  --diff-removed: #b3261b;
+  --pr-merged: #63498f;
+  --file-accent: #2c50c0;
+  --timeline-accent: #6a675e;
+  --sidebar-search-match: #dbe2f7;
+
+  --radius: 0.75rem;
+  --shadow-sm: 0 1px 2px rgb(60 50 20 / 0.06);
+  --shadow-md: 0 1px 2px rgb(60 50 20 / 0.05), 0 10px 28px rgb(60 50 20 / 0.08);
+  --shadow-lg: 0 18px 52px rgb(60 50 20 / 0.16);
+
+  /* Type: Inter for the interface, Inter Tight for titles and figures, Plex Mono for code */
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Inter Tight", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "SF Mono", Menlo, monospace;
+  --font-terminal: "IBM Plex Mono", "SF Mono", Menlo, monospace;
+
+  /* Spacing: the 4px grid */
+  --spacing: 0.25rem;
+
+  /* Terminal palette, carried over from the NavAIgate theme */
+  --ansi-0: #202225;  --ansi-8: #6c665c;
+  --ansi-1: #b42318;  --ansi-9: #d9534a;
+  --ansi-2: #1f7a4d;  --ansi-10: #3f9a6b;
+  --ansi-3: #a16207;  --ansi-11: #ca8a04;
+  --ansi-4: #2c50c0;  --ansi-12: #5b7fff;
+  --ansi-5: #7a5c8a;  --ansi-13: #9a7aa8;
+  --ansi-6: #4f7a6e;  --ansi-14: #6f9a8d;
+  --ansi-7: #dedbd1;  --ansi-15: #fbfaf8;
+  --ansi-bg-fg-0: #fbfaf8; --ansi-bg-fg-1: #fbfaf8; --ansi-bg-fg-2: #fbfaf8; --ansi-bg-fg-3: #fbfaf8;
+  --ansi-bg-fg-4: #fbfaf8; --ansi-bg-fg-5: #fbfaf8; --ansi-bg-fg-6: #fbfaf8; --ansi-bg-fg-7: #202225;
+  --ansi-bg-fg-8: #fbfaf8; --ansi-bg-fg-9: #202225; --ansi-bg-fg-10: #202225; --ansi-bg-fg-11: #202225;
+  --ansi-bg-fg-12: #202225; --ansi-bg-fg-13: #202225; --ansi-bg-fg-14: #202225; --ansi-bg-fg-15: #202225;
+}
+
+.dark {
+  --canvas: #1f2023;
+  --ink: #f3f4f6;
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: #2a2c32;
+  --card-foreground: var(--ink);
+  --popover: #2e3037;
+  --popover-foreground: var(--ink);
+
+  --primary: #f3f4f6;
+  --primary-foreground: #1f2023;
+  --ring: #a3b0f2;
+  --sidebar-ring: #a3b0f2;
+  --surface-selected: #373b49;
+  --surface-selected-border: #4d5266;
+
+  --sidebar: #1a1b1e;
+  --sidebar-foreground: #f3f4f6;
+  --sidebar-accent: #2a2c32;
+  --sidebar-accent-foreground: #f3f4f6;
+  --sidebar-border: #2f3138;
+  --border: #3a3c44;
+  --border-hairline: #2f3138;
+  --border-seam: #33353c;
+  --input: #8a8d98;
+  --muted: #2a2c32;
+  --secondary: #2a2c32;
+  --secondary-foreground: #f3f4f6;
+  --accent: #2c2e34;
+  --accent-foreground: #f3f4f6;
+  --state-hover: #2c2e34;
+  --state-active: #353840;
+  --surface-raised: #33353c;
+  --surface-raised-solid: #33353c;
+  --surface-recessed: #1a1b1e;
+  --surface-recessed-solid: #1a1b1e;
+  --surface-recessed-soft-solid: #1c1d20;
+
+  --muted-foreground: #b0b3bc;
+  --subtle-foreground: #a9acb5;
+  --readback-foreground: #b0b3bc;
+
+  --destructive: #f0625f;
+  --destructive-foreground: #1f2023;
+  --destructive-text: #ff8f8a;
+  --warning: #f0a04b;
+  --warning-text: #f3aa5c;
+  --attention: #8b9ade;
+  --attention-foreground: #14151a;
+  --success: #a2d542;
+  --success-foreground: #a2d542;
+  --diff-added: #a2d542;
+  --diff-removed: #ff8f8a;
+  --pr-merged: #c1b0ea;
+  --file-accent: #a3b0f2;
+  --timeline-accent: #a9acb5;
+  --sidebar-search-match: #2f3a66;
+
+  /* A bright top edge on raised things, as light catches a card */
+  --shadow-sm: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px rgb(0 0 0 / 0.32);
+  --shadow-lg: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 52px rgb(0 0 0 / 0.5);
+
+  --ansi-0: #1a1a1e;  --ansi-8: #5c5c66;
+  --ansi-1: #f0907f;  --ansi-9: #f4a99b;
+  --ansi-2: #5fcf94;  --ansi-10: #86dcae;
+  --ansi-3: #e2c044;  --ansi-11: #f0d675;
+  --ansi-4: #6b8cff;  --ansi-12: #9bb1ff;
+  --ansi-5: #b79ac4;  --ansi-13: #cfb8d9;
+  --ansi-6: #8fbfb0;  --ansi-14: #b1d6ca;
+  --ansi-7: #d4d4d8;  --ansi-15: #f4f2ec;
+  --ansi-bg-fg-0: #f4f2ec; --ansi-bg-fg-8: #f4f2ec;
+  --ansi-bg-fg-1: #131315; --ansi-bg-fg-2: #131315; --ansi-bg-fg-3: #131315; --ansi-bg-fg-4: #131315;
+  --ansi-bg-fg-5: #131315; --ansi-bg-fg-6: #131315; --ansi-bg-fg-7: #131315; --ansi-bg-fg-9: #131315;
+  --ansi-bg-fg-10: #131315; --ansi-bg-fg-11: #131315; --ansi-bg-fg-12: #131315; --ansi-bg-fg-13: #131315;
+  --ansi-bg-fg-14: #131315; --ansi-bg-fg-15: #131315;
+}
+
+/* Tabular figures across the interface, so counts and times line up */
+body {
+  font-feature-settings: "tnum" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ------------------------------------------------------------------------
+   Micro-interactions on bb's own controls (theme-level, no behaviour change).
+   One easing curve, short durations, no overshoot.
+   ------------------------------------------------------------------------ */
+
+/* Reasoning effort picker in the model menu: a pill segmented control */
+[role="radiogroup"][aria-label="Reasoning"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 1px;
+  padding: 2px;
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: 14px;
+  background: var(--muted);
+}
+[role="radiogroup"][aria-label="Reasoning"] [role="radio"] {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  border-radius: 999px;
+  transition: color 160ms cubic-bezier(.16, 1, .3, 1), background-color 160ms cubic-bezier(.16, 1, .3, 1), transform 160ms cubic-bezier(.16, 1, .3, 1);
+}
+[role="radiogroup"][aria-label="Reasoning"] [role="radio"]:hover { color: var(--foreground); }
+[role="radiogroup"][aria-label="Reasoning"] [role="radio"]:active { transform: scale(.97); }
+[role="radiogroup"][aria-label="Reasoning"] [role="radio"][aria-checked="true"] {
+  background: var(--foreground);
+  color: var(--background);
+  font-weight: 500;
+}
+
+/* Voice pill: the mic idles as a quiet round button and, while listening,
+   stretches into a blue pill with three moving bars. */
+button[aria-label="Start voice input"] {
+  border-radius: 999px;
+  transition: transform 160ms cubic-bezier(.16, 1, .3, 1), background-color 160ms cubic-bezier(.16, 1, .3, 1);
+}
+button[aria-label="Start voice input"]:hover { background: var(--accent); }
+button[aria-label*="voice input"]:not([aria-label="Start voice input"]),
+button[aria-label*="voice"][aria-pressed="true"] {
+  position: relative;
+  min-width: 64px;
+  border-radius: 999px;
+  background: var(--attention) !important;
+  color: var(--attention-foreground) !important;
+  animation: nav-pill-in 240ms cubic-bezier(.16, 1, .3, 1);
+}
+button[aria-label*="voice input"]:not([aria-label="Start voice input"])::after,
+button[aria-label*="voice"][aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 14px;
+  height: 12px;
+  margin-top: -6px;
+  background:
+    linear-gradient(currentColor, currentColor) 0 50% / 2px 40% no-repeat,
+    linear-gradient(currentColor, currentColor) 6px 50% / 2px 90% no-repeat,
+    linear-gradient(currentColor, currentColor) 12px 50% / 2px 55% no-repeat;
+  animation: nav-bars 900ms ease-in-out infinite;
+}
+@keyframes nav-pill-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes nav-bars {
+  0%, 100% { background-size: 2px 40%, 2px 90%, 2px 55%; }
+  33% { background-size: 2px 90%, 2px 45%, 2px 80%; }
+  66% { background-size: 2px 60%, 2px 70%, 2px 35%; }
+}
+
+/* A small press on composer and footer buttons */
+[data-follow-up-composer-footer] button,
+button[data-promptbox-submit-action],
+button[aria-label^="Provider, model"] {
+  transition: transform 120ms cubic-bezier(.16, 1, .3, 1);
+}
+[data-follow-up-composer-footer] button:active,
+button[data-promptbox-submit-action]:active,
+button[aria-label^="Provider, model"]:active,
+button[aria-label="Start voice input"]:active { transform: scale(.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  button[aria-label*="voice"]::after,
+  button[aria-label*="voice input"] { animation: none !important; }
+}
+
+/* ------------------------------------------------------------------------
+   Paper and Slate polish. Small on purpose: selection, titles, and menus on
+   a mouse. Touch menus are left to bb (or a touch-menu plugin), so these rules
+   are for fine pointers only and the two never stack.
+   ------------------------------------------------------------------------ */
+
+::selection { background: color-mix(in srgb, var(--attention) 26%, transparent); }
+
+[data-markdown-preview] :is(h1, h2, h3) { letter-spacing: -0.015em; }
+
+@media (pointer: fine) {
+  /* Menus: a glass card that grows from where it was opened. Glass is a
+     deliberate departure from the matte house rule, chosen on purpose. */
+  [data-radix-menu-content][role="menu"] {
+    border-radius: 14px;
+    padding: 5px;
+    border-color: color-mix(in srgb, var(--foreground) 10%, transparent);
+    background: color-mix(in srgb, var(--popover) 82%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(24px) saturate(170%);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent),
+      var(--shadow-lg);
+    transform-origin: var(
+      --radix-context-menu-content-transform-origin,
+      var(--radix-dropdown-menu-content-transform-origin, center)
+    );
+  }
+  [data-radix-menu-content][role="menu"][data-state="open"] {
+    animation:
+      ps-menu-in 260ms cubic-bezier(0.2, 0, 0, 1) backwards,
+      ps-fade 140ms ease-out backwards;
+  }
+  [data-radix-menu-content][role="menu"] :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]) {
+    border-radius: 9px;
+  }
+}
+@keyframes ps-menu-in { from { transform: scale(0.94); } }
+@keyframes ps-fade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-radix-menu-content][role="menu"][data-state="open"] { animation: ps-fade 120ms ease-out backwards; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  [data-radix-menu-content][role="menu"] {
+    background: var(--popover);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

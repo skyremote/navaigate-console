@@ -808,11 +808,11 @@ function HeaderButton({ threadId, isCompactViewport }: { threadId: string; isCom
     <button
       type="button"
       className="hd-header-button"
-      aria-label={count > 0 ? `Open Helper Desk, ${count} agents running` : "Open Helper Desk history"}
-      title={count > 0 ? "Helper Desk: live agents" : "Helper Desk: agent history"}
+      aria-label={count > 0 ? `Open Helper Desk, ${count} agents running` : "Open Helper Desk"}
+      title="Helper Desk: live agents"
       onClick={() => {
         userOpened.add(threadId);
-        requestTab(threadId, count > 0 ? "live" : "history");
+        requestTab(threadId, "live");
         nav.openThreadPanel({ actionId: "desk", title: "Helper Desk" });
       }}
     >
@@ -930,7 +930,7 @@ function ModsHub({ threadId }: { threadId: string }) {
       glyph: <LeadBot mode={leadMode} size={26} />,
       onOpen: () => {
         userOpened.add(threadId);
-        requestTab(threadId, running > 0 ? "live" : "history");
+        requestTab(threadId, "live");
         nav.openThreadPanel({ actionId: "desk", title: "Helper Desk" });
       },
     },
@@ -1005,6 +1005,7 @@ function usePendingDeskOpen(threadId: string | null) {
     if (!threadId || !pendingDeskOpen.has(threadId)) return;
     pendingDeskOpen.delete(threadId);
     userOpened.add(threadId);
+    requestTab(threadId, "live");
     const t = setTimeout(() => nav.openThreadPanel({ actionId: "desk", title: "Helper Desk" }), 150);
     return () => clearTimeout(t);
   }, [threadId, nav]);

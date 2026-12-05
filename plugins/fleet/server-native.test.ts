@@ -9,6 +9,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { hostname, tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { BrainOutcomeUnknown } from "./turso";
 
 const SYSTEM_TOOLS = vi.hoisted(() => ["/usr/bin/top ", "/usr/bin/vm_stat", "/bin/df ", "/usr/bin/pmset ", "/usr/sbin/sysctl -n hw.ncpu", "/usr/sbin/sysctl -n vm.loadavg", "/usr/sbin/sysctl -n kern.memorystatus_vm_pressure_level", "/usr/sbin/sysctl -n vm.swapusage"]);
 
@@ -156,7 +157,7 @@ async function host(overrides: Record<string, unknown> = {}, joined = false, mac
   await plugin(fixture.bb);
   return { ...fixture, spawned, sent, stopped };
 }
-function remoteM1(): Snapshot {
+function remoteStudio(): Snapshot {
   const now = Date.now();
   return { serverId: "studio-srv", label: "studio", machineKey: "studio", url: "https://studio.example.test", ownerHostId: "host_studio", machines: [{ key: "studio", label: "studio", online: true, capabilities: ["NAS"], verifiedCapabilities: ["NAS"] }], threads: [], publishedAt: now, features: [EXECUTION_FEATURE], providers: [{ id: "codex", available: true, observedAt: now }], resources: { observedAt: now, cpuCount: 8, cpuUtilization: 0.2, totalMemoryBytes: 1000, availableMemoryBytes: 500 } };
 }
@@ -180,7 +181,7 @@ describe("native Fleet execution contract", () => {
   it("returns an available local mirror before an outstanding studio identity refresh", async () => {
     const keys = generateMirrorKeyPair();
     state.mirrorJwk = keys.privateKey.export({ format: "jwk" }) as typeof state.mirrorJwk;
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     let release!: () => void;
     state.snapshotGate = new Promise<void>((resolve) => { release = resolve; });
     const f = await host({}, true);
@@ -193,7 +194,7 @@ describe("native Fleet execution contract", () => {
   it("rechecks the owner identity before fetching background events for a saved mirror", async () => {
     const keys = generateMirrorKeyPair();
     state.mirrorJwk = keys.privateKey.export({ format: "jwk" }) as typeof state.mirrorJwk;
-    state.sshSnapshot = { ...remoteM1(), serverId: "replacement-owner" } as unknown as Record<string, unknown>;
+    state.sshSnapshot = { ...remoteStudio(), serverId: "replacement-owner" } as unknown as Record<string, unknown>;
     await host({}, true);
     await expect(state.mirrorDeps!.direct!.events({ serverId: "studio-srv", machine: "studio", threadId: "thr_saved" })).rejects.toThrow("verified Studio");
     expect(state.sshMutations.some((call) => call.command.includes("'thread_events_get'"))).toBe(false);
@@ -240,7 +241,7 @@ describe("native Fleet execution contract", () => {
   });
 
   it("passes the full selection and prompt only through SSH stdin to studio's independent owner", async () => {
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     const f = await host();
     const prompt = 'Inspect literal `code` and $(do-not-execute)';
     const result = await f.harness.behavior.callRpc("work_start", { machine: "studio", prompt, providerId: "codex", model: "gpt-test", reasoningLevel: "high", serviceTier: "fast", requestId: "job-direct-0001", projectName: "NavAIgate" });
@@ -256,7 +257,7 @@ describe("native Fleet execution contract", () => {
   });
 
   it("does not repeat a mutation after its SSH outcome becomes unknown", async () => {
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     state.failMutation = true;
     const f = await host();
     const input = { machine: "studio", prompt: "Read", requestId: "job-direct-unknown" };
@@ -294,7 +295,7 @@ describe("native Fleet execution contract", () => {
   });
 
   it("treats an SSH pre-connect failure as not started, and retries the same id once studio is reachable", async () => {
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     const f = await host();
     await f.harness.behavior.callRpc("snapshot_get", null);
     state.sshPreConnect = true;
@@ -433,7 +434,7 @@ describe("native Fleet execution contract", () => {
   });
 
   it("refuses an unavailable model on studio with the owner's exact reason and starts nothing locally", async () => {
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     state.ownerRejects = "Model gpt-missing is not available for codex on studio";
     const f = await host();
     const input = { machine: "studio", prompt: "Read", providerId: "codex", model: "gpt-missing", reasoningLevel: "high", requestId: "job-direct-missing-model" };
@@ -443,7 +444,7 @@ describe("native Fleet execution contract", () => {
   });
 
   it("maps an owner-side pre-dispatch rejection over SSH to a retryable refusal, never unknown", async () => {
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     state.ownerRejects = "Model gpt-x is not available for codex on studio";
     const f = await host();
     const input = { machine: "studio", prompt: "Read", requestId: "job-direct-rejected" };
@@ -452,7 +453,7 @@ describe("native Fleet execution contract", () => {
   });
 
   it("serves normal CLI output, tell and result for a direct-only studio owner without the broker", async () => {
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     state.studioEvents = [{ seq: 10, type: "turn/completed" }];
     const f = await host();
     const output = await f.harness.behavior.runCli(["output", "studio", "thr_ownedexample", "--json"]);
@@ -476,7 +477,7 @@ describe("native Fleet execution contract", () => {
   });
 
   it("reports an unreachable direct owner on tell as not sent", async () => {
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     const f = await host();
     await f.harness.behavior.callRpc("snapshot_get", null);
     state.sshPreConnect = true;
@@ -504,14 +505,14 @@ describe("native Fleet execution contract", () => {
   });
 
   it("offers an editor link only for the SSH-reachable owner's own checkout paths", async () => {
-    state.sshSnapshot = { ...remoteM1(), projects: [{ id: "proj_studio", name: "Repo", kind: "standard", path: "/Users/tester/Repo" }, { id: "proj_space", name: "My Repo", kind: "standard", path: "/Users/tester/My Repo" }] } as unknown as Record<string, unknown>;
+    state.sshSnapshot = { ...remoteStudio(), projects: [{ id: "proj_studio", name: "Repo", kind: "standard", path: "/Users/tester/Repo" }, { id: "proj_space", name: "My Repo", kind: "standard", path: "/Users/tester/My Repo" }] } as unknown as Record<string, unknown>;
     const f = await host();
     const detail = await f.harness.behavior.callRpc("owner_detail_get", { machine: "studio" });
     expect(detail).toMatchObject({ activeRoute: "ssh", editorLinks: [{ projectId: "proj_studio", url: "vscode://vscode-remote/ssh-remote+studio-ssh/Users/tester/Repo" }, { projectId: "proj_space", url: "vscode://vscode-remote/ssh-remote+studio-ssh/Users/tester/My%20Repo" }] });
   });
 
   it("opens the studio owner thread's real project folder in the editor from a mirror copy", async () => {
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     state.mirrorJwk = generateMirrorKeyPair().privateKey.export({ format: "jwk" }) as typeof state.mirrorJwk;
     const f = await host();
     expect(await f.harness.behavior.callRpc("mirror_owner_editor", { threadId: "thr_copy" })).toEqual({ available: true, machine: "studio", path: "/Users/tester/Documents/GitHub/My Repo", url: "vscode://vscode-remote/ssh-remote+studio-ssh/Users/tester/Documents/GitHub/My%20Repo" });
@@ -547,7 +548,7 @@ describe("native Fleet execution contract", () => {
   });
 
   it("sends attachment bytes to studio only through its SSH owner, then starts there with the owner-side references", async () => {
-    state.sshSnapshot = { ...remoteM1(), features: [EXECUTION_FEATURE, "work-attachments-v1"] } as unknown as Record<string, unknown>;
+    state.sshSnapshot = { ...remoteStudio(), features: [EXECUTION_FEATURE, "work-attachments-v1"] } as unknown as Record<string, unknown>;
     state.attachments.set("proj_native:att/report.pdf", new Uint8Array([7, 7, 7]));
     const f = await host();
     const started = await f.harness.behavior.callRpc("work_start", { machine: "studio", prompt: "Summarise", requestId: "job-attach-studio-01", attachments: [{ type: "localFile", sourceProjectId: "proj_native", path: "att/report.pdf", name: "report.pdf", mimeType: "application/pdf" }] });
@@ -561,7 +562,7 @@ describe("native Fleet execution contract", () => {
   });
 
   it("carries a 5 MB PDF and a PNG to studio whole through the spooled SSH stdin, verified by SHA-256 (F60)", async () => {
-    state.sshSnapshot = { ...remoteM1(), features: [EXECUTION_FEATURE, "work-attachments-v1"] } as unknown as Record<string, unknown>;
+    state.sshSnapshot = { ...remoteStudio(), features: [EXECUTION_FEATURE, "work-attachments-v1"] } as unknown as Record<string, unknown>;
     const pdf = new Uint8Array(5_212_401).map((_, index) => (index * 2654435761) >>> 24);
     const png = new Uint8Array(33_416).fill(137);
     state.attachments.set("proj_native:att/big.pdf", pdf);
@@ -582,7 +583,7 @@ describe("native Fleet execution contract", () => {
   });
 
   it("uses the direct studio owner for attachment jobs even while the broker is healthy", async () => {
-    const snapshot = { ...remoteM1(), features: [EXECUTION_FEATURE, SEALED_RELAY_FEATURE, "work-attachments-v1"] } as Snapshot;
+    const snapshot = { ...remoteStudio(), features: [EXECUTION_FEATURE, SEALED_RELAY_FEATURE, "work-attachments-v1"] } as Snapshot;
     state.sshSnapshot = snapshot as unknown as Record<string, unknown>;
     brokerFixture(snapshot);
     state.attachments.set("proj_native:att/a.txt", new Uint8Array([1]));
@@ -594,7 +595,7 @@ describe("native Fleet execution contract", () => {
   });
 
   it("never turns an unknown in-flight claim into a retryable refusal", async () => {
-    state.sshSnapshot = { ...remoteM1(), features: [EXECUTION_FEATURE, "work-attachments-v1"] } as unknown as Record<string, unknown>;
+    state.sshSnapshot = { ...remoteStudio(), features: [EXECUTION_FEATURE, "work-attachments-v1"] } as unknown as Record<string, unknown>;
     state.attachments.set("proj_native:att/b.txt", new Uint8Array([2]));
     state.failMutation = true;
     const f = await host();
@@ -608,7 +609,7 @@ describe("native Fleet execution contract", () => {
   });
 
   it("moves a mirror reply's project attachment to the studio owner and forwards only verified owner references", async () => {
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     state.attachments.set("proj_native:uploads/photo.png", new Uint8Array([9, 9, 9]));
     await host();
     const forward = state.mirrorDeps!.forwardControl;
@@ -622,7 +623,7 @@ describe("native Fleet execution contract", () => {
   });
 
   it("answers an owner approval from the mirror only through the owner workspace with the exact fingerprint", async () => {
-    state.sshSnapshot = { ...remoteM1(), features: [EXECUTION_FEATURE, "mirror-interactions-v1"] } as unknown as Record<string, unknown>;
+    state.sshSnapshot = { ...remoteStudio(), features: [EXECUTION_FEATURE, "mirror-interactions-v1"] } as unknown as Record<string, unknown>;
     await host();
     const detail = await state.mirrorDeps!.interactionDetail!({ serverId: "studio-srv", machine: "studio", threadId: "thr_owned", interactionId: "int_a" });
     expect(detail).toMatchObject({ fingerprint: "a".repeat(64), payload: { kind: "approval", availableDecisions: ["deny", "allow_once"] } });
@@ -634,7 +635,7 @@ describe("native Fleet execution contract", () => {
   });
 
   it("never offers native answers to an owner without the mirror-interactions feature", async () => {
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     await host();
     expect(await state.mirrorDeps!.interactionDetail!({ serverId: "studio-srv", machine: "studio", threadId: "thr_owned", interactionId: "int_a" })).toBeNull();
     expect(await state.mirrorDeps!.forwardControl({ v: 1, id: "3".repeat(64), localThreadId: "thr_copy", targetServer: "studio-srv", remoteThreadId: "thr_owned", action: "respond", text: "", createdAt: Date.now(), interaction: { interactionId: "int_a", fingerprint: "a".repeat(64), response: { kind: "approval", decision: "deny" } } })).toMatchObject({ state: "failed" });
@@ -673,7 +674,7 @@ describe("native Fleet execution contract", () => {
 
   it("persists and delivers a full broker selection, while a legacy command retains destination defaults", async () => {
     const recipient = generateMirrorKeyPair();
-    const snapshot = remoteM1();
+    const snapshot = remoteStudio();
     snapshot.features!.push(SEALED_RELAY_FEATURE);
     snapshot.mirrorKey = recipient.publicKey;
     const db = brokerFixture(snapshot);
@@ -736,7 +737,7 @@ describe("native Fleet execution contract", () => {
 
 describe("sealed native broker transport", () => {
   it("refuses new broker jobs and controls on an older peer without writing plaintext", async () => {
-    const snapshot = remoteM1();
+    const snapshot = remoteStudio();
     snapshot.features!.push("controls-v1");
     const db = brokerFixture(snapshot);
     state.mirrorJwk = generateMirrorKeyPair().privateKey.export({ format: "jwk" });
@@ -750,7 +751,7 @@ describe("sealed native broker transport", () => {
 
   it.each(["wrong-key", "sender", "command-id", "machine", "missing-envelope"])("rejects an encrypted command with %s before native spawn", async (tamper) => {
     const recipient = generateMirrorKeyPair();
-    const snapshot = remoteM1();
+    const snapshot = remoteStudio();
     snapshot.features!.push(SEALED_RELAY_FEATURE); snapshot.mirrorKey = recipient.publicKey;
     const db = brokerFixture(snapshot);
     const source = await host({}, true);
@@ -776,7 +777,7 @@ describe("sealed native broker transport", () => {
 
   it.each(["valid", "wrong-key", "thread", "action", "missing-envelope"])("keeps native control text sealed and handles a %s envelope before native send", async (tamper) => {
     const recipient = generateMirrorKeyPair();
-    const snapshot = remoteM1();
+    const snapshot = remoteStudio();
     snapshot.features!.push("controls-v1", SEALED_RELAY_FEATURE); snapshot.mirrorKey = recipient.publicKey;
     const db = brokerFixture(snapshot);
     state.mirrorJwk = generateMirrorKeyPair().privateKey.export({ format: "jwk" });
@@ -951,7 +952,7 @@ describe("board and owner reads under a polling storm", () => {
   });
 
   it("answers 50 concurrent owner detail reads for one machine with one owner read", async () => {
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     const f = await host();
     const answers = await Promise.all(Array.from({ length: 50 }, () => f.harness.behavior.callRpc("owner_detail_get", { machine: "studio" })));
     expect(new Set(answers.map((answer) => JSON.stringify(answer))).size).toBe(1);
@@ -959,7 +960,7 @@ describe("board and owner reads under a polling storm", () => {
   });
 
   it("keeps different machines apart", async () => {
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     const f = await host();
     const [studio, work] = await Promise.all([f.harness.behavior.callRpc("owner_detail_get", { machine: "studio" }), f.harness.behavior.callRpc("owner_detail_get", { machine: "work" })]);
     expect(studio.machine).toBe("studio");
@@ -1047,7 +1048,7 @@ describe("fleet channels (F78)", () => {
 
 describe("ask, tell, output and receipts from the UI (F06)", () => {
   async function studioHost() {
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     state.studioEvents = [{ seq: 10, type: "turn/completed" }];
     const f = await host();
     await f.harness.behavior.callRpc("snapshot_get", null);
@@ -1115,7 +1116,7 @@ describe("ask, tell, output and receipts from the UI (F06)", () => {
 
 describe("project creation target and terminal facts (F65, F18)", () => {
   it("lists the projects the independent studio owner reports, with their paths, in its detail", async () => {
-    state.sshSnapshot = { ...remoteM1(), projects: [{ id: "proj_studio", name: "Repo", kind: "standard", path: "/Users/tester/Repo" }, { id: "proj_personal", name: "Personal", kind: "personal" }] } as unknown as Record<string, unknown>;
+    state.sshSnapshot = { ...remoteStudio(), projects: [{ id: "proj_studio", name: "Repo", kind: "standard", path: "/Users/tester/Repo" }, { id: "proj_personal", name: "Personal", kind: "personal" }] } as unknown as Record<string, unknown>;
     const f = await host();
     const detail = await f.harness.behavior.callRpc("owner_detail_get", { machine: "studio" });
     expect(detail.projects).toEqual([{ id: "proj_studio", name: "Repo", path: "/Users/tester/Repo" }, { id: "proj_personal", name: "Personal", path: null }]);
@@ -1123,7 +1124,7 @@ describe("project creation target and terminal facts (F65, F18)", () => {
   });
 
   it("reports the studio ssh alias and whether this Mac's own host is proven, for the terminal button", async () => {
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     const f = await host();
     const detail = await f.harness.behavior.callRpc("owner_detail_get", { machine: "studio" });
     expect(detail.terminal).toEqual({ sshAlias: "studio-ssh", sshVerified: true, localHostId: null });
@@ -1132,7 +1133,7 @@ describe("project creation target and terminal facts (F65, F18)", () => {
   });
 
   it("gives the exact owner target to create a project on studio over its authenticated route", async () => {
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     const f = await host();
     expect(await f.harness.behavior.callRpc("owner_project_target_get", { machine: "studio" })).toEqual({ serverId: "studio-srv", machineKey: "studio", hostId: "host_studio", projectId: null, environmentId: null });
   });
@@ -1144,7 +1145,7 @@ describe("project creation target and terminal facts (F65, F18)", () => {
   });
 
   it("sends project_prepare for studio through the authenticated owner route and returns its receipt", async () => {
-    state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+    state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
     const f = await host();
     await f.harness.behavior.callRpc("snapshot_get", null);
     const target = await f.harness.behavior.callRpc("owner_project_target_get", { machine: "studio" });
@@ -1201,7 +1202,7 @@ describe("Fleet on the profile", () => {
 
   it("on community defaults shows just this Mac, with every remote feature inert and nothing sent to an SSH alias", async () => {
     await withProfile("/nonexistent/community-profile.json", async () => {
-      state.sshSnapshot = remoteM1() as unknown as Record<string, unknown>;
+      state.sshSnapshot = remoteStudio() as unknown as Record<string, unknown>;
       const f = await host({}, false, "this-mac", { machineKey: "", machineLabel: "" });
       const board = await f.harness.behavior.callRpc("board_get", null);
       expect(board.me).toMatchObject({ machineKey: "this-mac", label: "This Mac", joined: false });
@@ -1321,5 +1322,41 @@ describe("Fleet on the profile", () => {
     const f = await host({}, false, "studio");
     const board = await f.harness.behavior.callRpc("board_get", null);
     expect(board.transport).toMatchObject({ directOwner: "unconfigured", directMachine: null });
+  });
+});
+
+describe("a brain write whose answer was lost", () => {
+  it("never starts a possibly claimed command after a lost claim answer, and settles a command left in 'starting' as unknown", async () => {
+    const snapshot = remoteStudio();
+    const db = brokerFixture(snapshot);
+    const base = state.brain!;
+    let lost = 0;
+    let claimLost!: () => void;
+    const done = new Promise<void>((resolve) => { claimLost = resolve; });
+    state.brain = {
+      // The claim reaches the database, then its answer is lost on the way back.
+      async batch(statements) {
+        const rows = await base.batch(statements);
+        if (lost === 0 && statements.some(({ sql }) => sql.includes("SET status = 'starting'"))) { lost += 1; claimLost(); throw new BrainOutcomeUnknown("synthetic lost answer"); }
+        return rows;
+      },
+      async query(sql, args) { return (await this.batch([{ sql, args }]))[0]!; },
+    };
+    const now = Date.now();
+    db.exec("CREATE TABLE IF NOT EXISTS fleet_command_options (command_id TEXT PRIMARY KEY, payload TEXT)");
+    db.prepare("INSERT INTO fleet_commands (id,target_server,target_host_id,prompt,status,from_server,created_at,updated_at) VALUES ('stuck-command','studio-srv','studio','synthetic stuck start','starting','laptop-srv',?,?)").run(now - 60 * 60_000, now - 60 * 60_000);
+    db.prepare("INSERT INTO fleet_commands (id,target_server,target_host_id,prompt,status,from_server,created_at,updated_at) VALUES ('lost-claim','studio-srv','studio','synthetic legacy prompt','pending','laptop-srv',?,?)").run(now, now);
+    let startWrites = 0;
+    state.onBrokerQuery = (sql) => { if (sql.startsWith("UPDATE fleet_commands SET status = 'started'")) startWrites += 1; };
+    state.handle = snapshot.serverId;
+    const destination = await host({}, true, "studio");
+    const service = destination.harness.behavior.runService("fleet-sync");
+    await done; service.controller.abort(); await service.done;
+    expect(lost).toBe(1);
+    expect(destination.spawned).toHaveLength(0);
+    expect(startWrites).toBe(0);
+    // The claim did land, so the row stays 'starting' for the stuck-row sweep, never replayed.
+    expect(db.prepare("SELECT status FROM fleet_commands WHERE id = 'lost-claim'").get()).toEqual({ status: "starting" });
+    expect(db.prepare("SELECT status, error FROM fleet_commands WHERE id = 'stuck-command'").get()).toEqual({ status: "unknown", error: expect.stringContaining("Check the owner's threads before sending it again") });
   });
 });

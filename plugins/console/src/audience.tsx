@@ -1,6 +1,7 @@
 // Audience row on Home: one card per platform. A real number where a source
 // gives one, otherwise a dashed card that says so and offers "Link profile".
 import { useCallback, useEffect, useState } from "react";
+import { useSavedState } from "./snapshot";
 import { useRpc } from "@get-bb/plugin-sdk/app";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -76,7 +77,7 @@ function AudienceTile({ c, onLink }: { c: Card; onLink: (url: string | null) => 
 
 export function AudienceRow() {
   const rpc = useRpc<typeof rpcContract>();
-  const [data, setData] = useState<Audience | null>(null);
+  const [data, setData] = useSavedState<Audience>("home_audience");
   const load = useCallback(() => {
     rpc.call("home_audience").then((v) => setData(v as Audience), () => {});
   }, [rpc]);

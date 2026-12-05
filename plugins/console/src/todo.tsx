@@ -5,6 +5,7 @@
 // them on real chat activity (a linked chat working -> Doing, finished -> Check).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent, KeyboardEvent, ReactNode } from "react";
+import { readSnap, writeSnap } from "./snapshot";
 import {
   experimental_Icon as Icon,
   experimental_useSidebarThreads as useSidebarThreads,
@@ -46,56 +47,90 @@ const fail = (verb: string) => (e: unknown) => toast.error(`${verb} failed`, { d
 
 export function useTodos() {
   const rpc = useRpc<typeof rpcContract>();
-  const [items, setItems] = useState<TodoItem[]>([]);
-  const [available, setAvailable] = useState(true);
-  const [loaded, setLoaded] = useState(false);
+  // Starts from the list saved earlier in this app session (src/snapshot.ts); the fresh answer replaces it.
+  const [saved] = useState(() => readSnap<{ items: TodoItem[]; available: boolean }>("todo_list")?.value ?? null);
+  const [items, setItems] = useState<TodoItem[]>(saved?.items ?? []);
+  const [available, setAvailable] = useState(saved?.available ?? true);
+  const [loaded, setLoaded] = useState(!!saved);
+  // A saved list is for looking only: every change waits until the latest server answer is on screen,
+  // so no button or drag ever acts on an item that was moved, renamed or deleted elsewhere.
+  const [fresh, setFresh] = useState(!saved);
+  const freshRef = useRef(!saved);
+  const seq = useRef(0);
   const refetch = useCallback(() => {
+    const mine = ++seq.current;
     rpc.call("todo_list").then(
       (r) => {
+        // An older answer that lands after a newer request must not replace the newer list.
+        if (mine !== seq.current) return;
         setItems(r.items);
         setAvailable(r.available);
         setLoaded(true);
+        freshRef.current = true;
+        setFresh(true);
+        writeSnap("todo_list", { items: r.items, available: r.available });
       },
-      () => setLoaded(true),
+      () => {
+        if (mine === seq.current) setLoaded(true);
+      },
     );
   }, [rpc]);
   useEffect(() => {
     refetch();
     const t = window.setInterval(() => document.visibilityState === "visible" && refetch(), 10_000);
-    return () => window.clearInterval(t);
+    return () => {
+      window.clearInterval(t);
+      // On unmount or rpc change, retire this request so an old answer never writes the session cache.
+      seq.current++;
+    };
   }, [refetch]);
   useRealtime("todo", refetch);
 
   const optimistic = (id: string, patch: Partial<TodoItem>) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
+  /** Refuses a change while the saved list is still on screen. */
+  const ready = (): boolean => {
+    if (freshRef.current) return true;
+    toast("The board is still updating", { description: "Try again in a moment." });
+    return false;
+  };
+  const stale = () => Promise.resolve();
+
   return {
     items,
     available,
     loaded,
+    fresh,
     refetch,
-    add: (input: { titles: string[]; bbProjectId: string; bbProjectName: string; folderId: string | null; threadId: string | null }) =>
-      rpc.call("todo_add", input).then((r) => {
+    add: (input: { titles: string[]; bbProjectId: string; bbProjectName: string; folderId: string | null; threadId: string | null }) => {
+      if (!ready()) return Promise.reject(new Error("The board is still updating"));
+      return rpc.call("todo_add", input).then((r) => {
         refetch();
         return r.keys;
-      }),
+      });
+    },
     setStatus: (id: string, status: TodoStatus) => {
+      if (!ready()) return stale();
       optimistic(id, { status });
       return rpc.call("todo_status", { taskId: id, status }).then(refetch, fail("Update"));
     },
     move: (id: string, status: TodoStatus, beforeTaskId: string | null, afterTaskId: string | null) => {
+      if (!ready()) return stale();
       optimistic(id, { status });
       return rpc.call("todo_move", { taskId: id, status, beforeTaskId, afterTaskId }).then(refetch, fail("Move"));
     },
     rename: (id: string, title: string) => {
+      if (!ready()) return stale();
       optimistic(id, { title });
       return rpc.call("todo_rename", { taskId: id, title }).then(refetch, fail("Rename"));
     },
     remove: (id: string) => {
+      if (!ready()) return stale();
       setItems((xs) => xs.filter((x) => x.id !== id));
       return rpc.call("todo_delete", { taskId: id }).then(refetch, fail("Delete"));
     },
-    linkThread: (id: string, threadId: string, on: boolean) => rpc.call("todo_link_thread", { taskId: id, threadId, on }).then(refetch, fail("Link")),
-    linkFolder: (id: string, folderId: string | null) => rpc.call("todo_link_folder", { taskId: id, folderId }).then(refetch, fail("Link")),
+    linkThread: (id: string, threadId: string, on: boolean) => (ready() ? rpc.call("todo_link_thread", { taskId: id, threadId, on }).then(refetch, fail("Link")) : stale()),
+    linkFolder: (id: string, folderId: string | null) => (ready() ? rpc.call("todo_link_folder", { taskId: id, folderId }).then(refetch, fail("Link")) : stale()),
   };
 }
 type Todos = ReturnType<typeof useTodos>;
@@ -351,7 +386,7 @@ export function TodoPanel({ threadId }: { threadId: string }) {
         ))}
         <span className="ml-auto text-[11px] text-muted-foreground" style={tnum}>{open} open</span>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-3">
+      <div className={cn("min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-3", !todos.fresh && "pointer-events-none opacity-70")} aria-busy={!todos.fresh} aria-disabled={!todos.fresh}>
         <QuickAdd onAdd={add} placeholder={scope === "chat" ? "Add to this chat, one per line" : scope === "folder" ? "Add to this folder" : "Add to the project"} />
         {!todos.available ? <p className="mt-3 text-[12px] text-destructive-text">bb Tasks is not running, so the list is unavailable.</p> : null}
         {todos.loaded && scoped.length === 0 ? (
@@ -432,7 +467,8 @@ export function TodoBoard() {
           ))}
           <span className="ml-auto text-[12px] text-muted-foreground">Moves on its own: a linked chat working goes to Doing, finished goes to Check.</span>
         </div>
-        <div className="grid min-w-[880px] grid-cols-4 gap-4">
+        {!todos.fresh ? <p data-nav-part="board-updating" className="mb-2 text-[12px] text-muted-foreground">Showing the saved board, updating. Changes open when the fresh list arrives.</p> : null}
+        <div className={cn("grid min-w-[880px] grid-cols-4 gap-4", !todos.fresh && "pointer-events-none opacity-70")} aria-busy={!todos.fresh} aria-disabled={!todos.fresh}>
           {COLUMNS.map((col) => {
             const list = byCol(col.id);
             return (
@@ -464,7 +500,7 @@ export function TodoBoard() {
                   {list.map((t) => (
                     <div
                       key={t.id}
-                      draggable
+                      draggable={todos.fresh}
                       onDragStart={(e) => {
                         e.dataTransfer.setData("application/x-nav-todo", t.id);
                         e.dataTransfer.effectAllowed = "move";

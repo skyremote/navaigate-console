@@ -20,7 +20,7 @@ F19	Working across Macs	See actual CPU, RAM, agent processes and data age alongs
 F20	Working across Macs	Use the same remote workspace from a borrowed computer or phone.
 F21	Working across Macs	Watch and tap a booted iOS or Android simulator on another Mac from the Console.
 F22	Working across Macs	Sign in to a site on another Mac and let work continue in that browser.
-F23	Working across Macs	Use LAN at home and a tunnel or Tailscale when away without duplicating machines.
+F23	Working across Macs	Use LAN at home and a tunnel or VPN when away without duplicating machines.
 F24	Working across Macs	Keep work-specific tools and actions tied to one restricted Mac.
 F25	Working across Macs	Give an authorised external controller a precise connection target.
 F26	Working across Macs	Keep your Macs from drifting onto incompatible BB and provider versions.
@@ -129,3 +129,5 @@ EXTRA-AL	Models and agents	Load a local model into memory from the Local orb, or
 EXTRA-AM	Models and agents	Run a Local chat in Claude Code itself, with your own skills and agents, on a model on this Mac that can use tools.
 EXTRA-AN	Models and agents	Start a Claude chat with a smaller settings folder: fewer connectors and skills, so it starts with less text.
 EXTRA-AO	Models and agents	Choose the skills and agents Local chats on Claude Code get, with a live estimate of their first prompt.
+EXTRA-AP	Extras you asked for	A BB Health tab on Home: Sleep, Recovery and Strain from your Oura ring and Apple Watch, food, workouts, through NavFit.
+EXTRA-AQ	Automation and usage	See what is left of your Google AI plan beside Claude, Codex and Cursor while Antigravity runs.

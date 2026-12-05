@@ -1,7 +1,14 @@
 {
   "name": "bb-plugin-finder-links",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
+  "description": "Click any file or folder path in a chat reply to show it in Finder, and fix file links bb pointed at the wrong folder.",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/skyremote/navaigate-console.git",
+    "directory": "plugins/finder-links"
+  },
   "engines": {
     "bb": ">=0.46",
     "bbPluginSdk": ">=0.6.49"
@@ -50,7 +57,6 @@
     "vitest": "^4.1.12",
     "jsdom": "^29.1.1"
   },
-  "description": "Grey out names, emails, phone numbers and amounts on every bb screen before you share or record it.",
   "scripts": {
     "check": "tsc --noEmit",
     "test": "vitest run",

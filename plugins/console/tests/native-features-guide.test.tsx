@@ -14,7 +14,7 @@ import { buildFeatures, renderModule, statusFromMap } from "../scripts/build-fea
 
 const ROOT = join(__dirname, "..");
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-const EXTRA_IDS = [...LETTERS, ..."ABCDEFGHIJKLMNO".split("").map((l) => `A${l}`)].map((l) => `EXTRA-${l}`); // EXTRA-A to EXTRA-Z, then EXTRA-AA to EXTRA-AO
+const EXTRA_IDS = [...LETTERS, ..."ABCDEFGHIJKLMNOPQ".split("").map((l) => `A${l}`)].map((l) => `EXTRA-${l}`); // EXTRA-A to EXTRA-Z, then EXTRA-AA to EXTRA-AQ
 /** Features added after the 1 November live check carry the date and build of their own check. */
 const LATER_EVIDENCE: Record<string, [string, string]> = {
   "EXTRA-AG": ["2026-11-10", "bb 0.49.0"],
@@ -24,6 +24,8 @@ const LATER_EVIDENCE: Record<string, [string, string]> = {
   // Terminal runs and captures for the 1.14.0 candidate (22 November 2026); not yet run in bb.
   "EXTRA-AM": ["2026-11-22", "Console 1.14.0 candidate, Claude Code 2.1.330"],
   "EXTRA-AO": ["2026-11-22", "Console 1.14.0 candidate"],
+  // Built and unit tested for the 1.17 release (2 December 2026); no live check in a clean bb yet.
+  ...Object.fromEntries(["AP", "AQ"].map((l): [string, [string, string]] => [`EXTRA-${l}`, ["2026-12-02", "Console 0.36.0 candidate"]])),
 };
 const EXPECTED_IDS = [
   ...Array.from({ length: 83 }, (_, i) => `F${String(i + 1).padStart(2, "0")}`),

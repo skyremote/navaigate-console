@@ -14,8 +14,12 @@ Save buttons (each shows only when its destination is set in the plugin settings
 - Save to voice profile: appends to a `##` section of a markdown voice or style profile, and can commit that one
   file (push is off by default). Listed first when the rule is about wording or tone.
 - Save to CLAUDE.md: appends under `## Rules from corrections` in `~/.claude/CLAUDE.md`.
-- Save to second brain: runs the user's own command with `{rule}` and `{thread}` filled in, without a shell.
+- Save to second brain: runs the user's own command with `{rule}` and `{thread}` filled in, without a shell,
+  then an optional follow-up command (for example a sync). A failed follow-up leaves the rule saved.
 - Skip: dismisses the card.
+
+Destinations come from the plugin settings; an empty setting falls back to `plugins.reflect` in the NavAIgate
+Console profile, then to the defaults (only CLAUDE.md is set by default).
 
 Every write is append-only and idempotent; each file is backed up to `/tmp/reflect/backups/` before its first
 write in a plugin session.

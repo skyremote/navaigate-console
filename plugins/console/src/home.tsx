@@ -1,3 +1,4 @@
+import { OuraCard } from "./oura-card";
 // Home: the NavAIgate front page inside bb.
 //   Head        N mark, today's date, what is running, today's brief (run on demand)
 //   Stats       running, needs you, unread and parked across every harness
@@ -28,6 +29,7 @@ import { AudienceRow } from "./audience";
 import { MoneyCard } from "./money";
 import { LogoOrb } from "./orb";
 import { rpcFlight } from "./rpc-flight";
+import { useSavedSince, useSavedState } from "./snapshot";
 import { useVisiblePoll } from "./visible-poll";
 import { LIVE, caps, display, harnessOf, stateOf, tnum } from "./shared";
 import type { Trend } from "../server-usage-trend";
@@ -40,7 +42,7 @@ import { machineName } from "./words";
 import { useFeature } from "./use-feature";
 
 
-const PROVIDER: Record<string, string> = { claude: "claude-code", codex: "codex", cursor: "acp-cursor" };
+const PROVIDER: Record<string, string> = { claude: "claude-code", codex: "codex", cursor: "acp-cursor", gemini: "acp-antigravity" };
 
 /** The harness logo from bb's own provider records (id-only records fall back to a generic glyph). */
 function ProviderIcon({ id, className }: { id: string; className?: string }) {
@@ -52,16 +54,28 @@ function today() {
   return new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 }
 
+/** When saved figures were saved: the time, with the day in front when that was not today. */
+function savedLabel(at: number, now: number): string {
+  const d = new Date(at);
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === new Date(now).toDateString()) return `at ${time}`;
+  return `on ${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} at ${time}`;
+}
+
 function usePoll<T>(key: string, fn: () => Promise<T>, ms: number): [T | null, () => void] {
-  const [v, setV] = useState<T | null>(null);
+  // Starts from the answer saved earlier in this app session, so the card is never empty while the server answers.
+  const [v, setV] = useSavedState<T>(key);
   const alive = useRef(true);
-  const run = useCallback((fresh = false) => {
-    rpcFlight().call(key, fn, { ttlMs: ms / 2, fresh, slowStrikes: false }).then((r) => { if (alive.current) setV(r); }, () => {});
-  }, [key, fn, ms]);
+  const run = useCallback((fresh = false, ttlMs = ms / 2) => {
+    rpcFlight().call(key, fn, { ttlMs, fresh, slowStrikes: false, ...(ttlMs === 0 ? { maxStaleMs: 0 } : {}) }).then((r) => { if (alive.current) setV(r); }, () => {});
+  }, [key, fn, ms, setV]);
   const poll = useCallback(() => run(), [run]);
   useEffect(() => {
     alive.current = true;
-    run();
+    // Remount with a result already in memory: ask the server again now, not after the TTL.
+    // ttlMs 0 skips only the cache; Flight still dedupes in-flight calls and honours backoff.
+    // maxStaleMs 0 on that call: a backoff fallback keeps the shown snapshot but is not labelled renewed.
+    run(false, rpcFlight().peek(key) !== undefined ? 0 : ms / 2);
     return () => { alive.current = false; };
   }, [run]);
   useVisiblePoll(poll, ms);
@@ -320,6 +334,10 @@ function AgendaCard({ agenda, i = 0 }: { agenda: Agenda | null; i?: number }) {
 
 /* ------------------------------- Page ------------------------------- */
 
+type HomeTab = "health" | "usage" | "social" | "email" | "work" | "money";
+/** The tab you were last on, so Home opens where you left it. */
+const HOME_TAB_KEY = "nav-skin:home-tab";
+
 export function HomePage() {
   ensureHomeKitStyle();
   const briefOn = useFeature("EXTRA-O");
@@ -330,6 +348,7 @@ export function HomePage() {
   const socialOn = useFeature("EXTRA-L");
   const audienceOn = useFeature("EXTRA-M");
   const moneyOn = useFeature("EXTRA-K");
+  const healthOn = useFeature("EXTRA-AP");
   const rpc = useRpc<typeof rpcContract>();
   const nav = useBbNavigate();
   const { threads: physical, projects } = useSidebarThreads();
@@ -350,12 +369,35 @@ export function HomePage() {
   }, [accountId]);
 
   const model = useMemo(() => threadModel(threads), [threads]);
+  // The tabs in a fixed order; a section that is switched off has no tab. BB Health is off until ticked in Setup.
+  const tabs = useMemo(
+    () =>
+      ([
+        { id: "health", label: "BB Health", on: healthOn, count: 0 },
+        { id: "usage", label: "Usage", on: true, count: 0 },
+        { id: "social", label: "Social Media", on: socialOn || audienceOn, count: 0 },
+        { id: "email", label: "Email", on: inboxOn, count: 0 },
+        { id: "work", label: "Work", on: true, count: view.running.length },
+        { id: "money", label: "Money", on: moneyOn, count: 0 },
+      ] as const).filter((t) => t.on),
+    [healthOn, socialOn, audienceOn, inboxOn, moneyOn, view.running.length],
+  );
+  const [tabChoice, setTabChoice] = useState<string>(() => localStorage.getItem(HOME_TAB_KEY) ?? tabs[0]!.id);
+  const tab: HomeTab = tabs.find((t) => t.id === tabChoice)?.id ?? tabs[0]!.id;
+  const chooseTab = (id: HomeTab) => {
+    setTabChoice(id);
+    localStorage.setItem(HOME_TAB_KEY, id);
+  };
   const workingBy = useMemo(() => {
     const s = new Set<string>();
     for (const i of view.running) s.add(harnessOf(i.providerId ?? "").key);
+    // An Antigravity chat spends the Google AI plan, which the Usage card shows as Gemini.
+    if (s.has("antigravity")) s.add("gemini");
     return s;
   }, [view]);
   const working = view.running.length;
+  // Set while a card still shows the figures saved earlier in this app session; gone once every card has its fresh answer.
+  const savedSince = useSavedSince();
   const machineKeys = board?.columns.map((c) => c.key) ?? [];
   const account = accounts?.find((a) => a.id === accountId) ?? accounts?.[0] ?? null;
 
@@ -371,8 +413,9 @@ export function HomePage() {
   };
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div data-nav-part="home" data-tour="console-home" className="mx-auto flex max-w-[1180px] flex-col gap-4 px-4 py-6 sm:px-6">
+    // Clip sideways: a card that grows too wide must never let the page slide left on a touch screen.
+    <div className="h-full overflow-y-auto" style={{ overflowX: "clip" }}>
+      <div data-nav-part="home" data-tour="console-home" className="mx-auto flex max-w-[1480px] flex-col gap-4 px-4 py-6 sm:px-6">
         <header className="nav-hk-rise flex flex-wrap items-center gap-x-5 gap-y-3" style={{ ["--nav-hk-i" as string]: 0 }}>
           <LogoOrb size={56} mood={working ? "busy" : "idle"} />
           <div className="min-w-0 flex-1">
@@ -380,6 +423,7 @@ export function HomePage() {
             <div className="mt-0.5 text-[13px]" style={working ? { color: LIVE } : undefined}>
               <span className={working ? undefined : "text-muted-foreground"}>{working ? `${working} agent${working === 1 ? "" : "s"} working right now` : "Nothing running right now"}</span>
               {working > 0 && machineKeys.length > 1 ? <span className="text-muted-foreground" data-nav-part="working-split">{` · ${splitLabel(view, machineKeys)}`}</span> : null}
+              {savedSince !== null ? <span className="text-muted-foreground" data-nav-part="saved-since" style={tnum}>{` · figures saved ${savedLabel(savedSince, now)}, updating`}</span> : null}
               {view.stuck.length > 0 ? <span className="text-muted-foreground" data-nav-part="stuck" title={view.stuck.map((i) => `${machineName(i.machine)}: ${i.title} (quiet ${quietFor(i.updatedAt, now)})`).join("\n")}>{` · ${view.stuck.length} stuck? (quiet ${quietFor(view.stuck[0]!.updatedAt, now)})`}</span> : null}
             </div>
           </div>
@@ -395,28 +439,57 @@ export function HomePage() {
           <span className="min-w-0 flex-1 truncate text-foreground">{brief?.headline ?? "No brief yet"}</span>
           {brief?.date ? <span className="text-muted-foreground" style={tnum}>{brief.date}</span> : null}
         </div> : null}
-        <StatTiles tally={model.tally} start={2} running={{ view, machines: machineKeys }} />
-        {spheresOn ? <UsageOrbsCard trend={trend} workingBy={workingBy} i={4} icon={(brand) => (PROVIDER[brand] ? <ProviderIcon id={PROVIDER[brand]} className="size-3.5" /> : null)} /> : null}
-        <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
-          {askOn ? <Ask /> : <div />}
-          <MachinesCard threads={physical} i={5} />
+        {/* One subject at a time: the tabs replace the single long page. */}
+        <nav aria-label="Home sections" data-nav-part="home-tabs" className="sticky top-0 z-10 -mx-1 flex items-end gap-1 overflow-x-auto border-b border-border bg-background px-1">
+          {tabs.map((t) => {
+            const on = t.id === tab;
+            return (
+              <button key={t.id} type="button" role="tab" aria-selected={on} onClick={() => chooseTab(t.id)}
+                className={cn("nav-hk-hover -mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-2.5 pt-2 text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  on ? "border-foreground font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+                {t.label}
+                {t.count ? <span className="ml-1.5 text-[12px] text-muted-foreground" style={tnum}>{t.count}</span> : null}
+              </button>
+            );
+          })}
+        </nav>
+        <div key={tab} role="tabpanel" aria-label={tabs.find((t) => t.id === tab)?.label} data-nav-part={`home-tab-${tab}`} className="flex flex-col gap-4">
+          {tab === "health" ? <OuraCard collapsible /> : null}
+          {tab === "usage" ? (
+            <>
+              {spheresOn ? <UsageOrbsCard trend={trend} workingBy={workingBy} i={2} icon={(brand) => (PROVIDER[brand] ? <ProviderIcon id={PROVIDER[brand]} className="size-3.5" /> : null)} /> : null}
+              <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
+                <AllowanceCard accounts={accounts} value={account?.id ?? null} onChange={setAccountId} workingBy={workingBy} i={3} icon={(h) => <ProviderIcon id={PROVIDER[h]} className="size-3.5" />} />
+                {trendOn ? <WindowCard trend={trend} account={account} i={4} /> : <div />}
+              </div>
+              <UsageMachinesCard trend={trend} onLink={linkUsage} i={5} />
+            </>
+          ) : null}
+          {tab === "social" ? (
+            <>
+              {socialOn ? <Reveal i={2}><SocialCard /></Reveal> : null}
+              {audienceOn ? <Reveal i={3}><AudienceRow /></Reveal> : null}
+            </>
+          ) : null}
+          {tab === "email" ? <Reveal i={2}><InboxCard /></Reveal> : null}
+          {tab === "work" ? (
+            <>
+              <StatTiles tally={model.tally} start={2} running={{ view, machines: machineKeys }} />
+              <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
+                {askOn ? <Ask /> : <div />}
+                <MachinesCard threads={physical} i={5} />
+              </div>
+              <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
+                <RecentCard model={model} projects={projects} i={6} />
+                <div className="grid gap-4">
+                  <AgendaCard agenda={agenda} i={7} />
+                  <ActivityCard threads={threads} i={8} />
+                </div>
+              </div>
+            </>
+          ) : null}
+          {tab === "money" ? <Reveal i={2}><MoneyCard /></Reveal> : null}
         </div>
-        <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
-          <AllowanceCard accounts={accounts} value={account?.id ?? null} onChange={setAccountId} workingBy={workingBy} i={6} icon={(h) => <ProviderIcon id={PROVIDER[h]} className="size-3.5" />} />
-          {trendOn ? <WindowCard trend={trend} account={account} i={7} /> : <div />}
-        </div>
-        <UsageMachinesCard trend={trend} onLink={linkUsage} i={8} />
-        <div className="grid items-start gap-4 lg:grid-cols-[1.25fr_1fr]">
-          <RecentCard model={model} projects={projects} i={9} />
-          <div className="grid gap-4">
-            <AgendaCard agenda={agenda} i={10} />
-            <ActivityCard threads={threads} i={11} />
-          </div>
-        </div>
-        {inboxOn ? <Reveal i={12}><InboxCard /></Reveal> : null}
-        {socialOn ? <Reveal i={13}><SocialCard /></Reveal> : null}
-        {audienceOn ? <Reveal i={14}><AudienceRow /></Reveal> : null}
-        {moneyOn ? <Reveal i={15}><MoneyCard /></Reveal> : null}
       </div>
     </div>
   );

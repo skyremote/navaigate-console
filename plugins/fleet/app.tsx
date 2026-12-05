@@ -224,7 +224,7 @@ function FleetPage() {
         <div className="fleet-note">
           {board.me.brain
             ? "This bb shows only its own machines. To see and start work on the other Macs, switch on Join the fleet under Settings, Plugins, Fleet."
-            : "This Mac has no brain connection, so it shows only itself. Fleet reads its brain connection from its own file, ~/.config/navaigate/brain.env; add it there to see and reach other Macs."}
+            : "This Mac has no brain connection, so it shows only itself. Put the brain token (and, unless you set Fleet's Brain database address, the address) in ~/.config/navaigate/brain.env to see and reach other Macs."}
         </div>
       ) : null}
 

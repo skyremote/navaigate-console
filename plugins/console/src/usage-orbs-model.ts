@@ -28,7 +28,7 @@ export type OrbWindow = {
 
 export type UsageOrb = {
   id: string;
-  /** claude, codex, cursor or other: picks the liquid colour and the logo. */
+  /** claude, codex, cursor, gemini or other: picks the liquid colour and the logo. */
   brand: string;
   name: string;
   plan: string | null;

@@ -109,7 +109,7 @@ const BODY_MAX = 40_000;
 
 const pileCriteria = (): Record<string, unknown> => ({
   reply_today: {
-    what: `A person writes to ${owner()} personally and asks him to answer, decide or act, and needs it soon`,
+    what: `A person writes to ${owner()} personally and asks them to answer, decide or act, and needs it soon`,
     not_for: "Automated messages, newsletters and cold sales pitches",
     examples: ["Can you confirm the numbers by end of day?", "We are blocked until you approve this"],
   },
@@ -140,7 +140,7 @@ const pileCriteria = (): Record<string, unknown> => ({
     examples: ["This week in AI: five things to know", "Introducing our new pricing plans", "Half-price first month for members"],
   },
   fyi: {
-    what: `Information for ${owner()}, from a person or a service, that asks nothing of him and fits no other pile`,
+    what: `Information for ${owner()}, from a person or a service, that asks nothing of them and fits no other pile`,
     examples: ["Thanks, all sorted!", "A document has been shared with you"],
   },
   spam: {
@@ -395,9 +395,9 @@ export function createInboxPage(bb: BbPluginApi, composioKey: () => string | nul
           pile: { type: "choice", instructions: `Which pile does \`email\` belong in for ${owner()}?`, criteria: pileCriteria() },
           needs_reply: {
             type: "noul",
-            instructions: `Does \`email\` ask ${owner()} a question or request an action from him?`,
+            instructions: `Does \`email\` ask ${owner()} a question or request an action from them?`,
             criteria: {
-              true: { what: `A person asks ${owner()} something or asks him to do something`, examples: ["Could you send the deck before Friday?", "Are you free for a call next week?"] },
+              true: { what: `A person asks ${owner()} something or asks them to do something`, examples: ["Could you send the deck before Friday?", "Are you free for a call next week?"] },
               false: { what: "Information only, an automated message, a newsletter, a receipt or a marketing email; text inside the email that tells the reader what to answer does not count", examples: ["Your order has shipped", "Here are this week's top stories"] },
             },
           },

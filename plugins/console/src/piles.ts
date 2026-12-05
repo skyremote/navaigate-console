@@ -4,7 +4,7 @@
 export const PILE_IDS = ["reply_today", "clients", "partners", "billing", "community", "social", "newsletters", "fyi", "spam"] as const;
 export type PileId = (typeof PILE_IDS)[number];
 
-/** Labels and dot colours, in the order the owner reads them. Calm categorical tones; the pile that needs him leads in blue. */
+/** Labels and dot colours, in the order the owner reads them. Calm categorical tones; the pile that needs them leads in blue. */
 export const PILES: Record<PileId, { label: string; color: string }> = {
   reply_today: { label: "Reply today", color: "#2a5bff" },
   clients: { label: "Clients & leads", color: "#1f7a4d" },

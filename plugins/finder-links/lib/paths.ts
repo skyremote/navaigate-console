@@ -94,11 +94,48 @@ export function mirrorsOf(path: string, mirrors: MirrorPair[]): string[] {
   return out;
 }
 
+/** A leading "..." or "\u2026" means the reply shortened the name: match the end of a real name. */
+export function ellipsisSuffix(text: string): string | null {
+  const m = /^(?:\.\.\.|\u2026)([^/]{3,})$/.exec(text.trim());
+  return m ? m[1]! : null;
+}
+
+/**
+ * The folders a relative name is tried in, newest first: folders mentioned
+ * earlier in the thread (relative ones are taken from the workspace), the
+ * workspace itself, then any extra roots (the thread's own storage). Each one
+ * is also tried under its mirror root.
+ */
+export function rootFolders(
+  bases: string[],
+  workspace: string | null,
+  mirrors: MirrorPair[],
+  home: string,
+  extra: string[] = [],
+): string[] {
+  const roots: string[] = [];
+  for (const base of bases.slice().reverse()) {
+    const c = classify(base);
+    if (!c) continue;
+    if (c.kind === "relative") {
+      if (workspace) roots.push(joinPath(workspace, c.value));
+    } else roots.push(stripSlash(expandHome(c.value, home)));
+  }
+  if (workspace) roots.push(stripSlash(workspace));
+  roots.push(...extra.map(stripSlash));
+  const all: string[] = [];
+  for (const r of roots) {
+    all.push(r);
+    all.push(...mirrorsOf(r, mirrors));
+  }
+  return [...new Set(all)];
+}
+
 /**
  * Every absolute path to try, in order, for one candidate text.
- * Relative names are tried against the folders mentioned earlier in the same
- * message (most recent first), then the thread's working folder; each of those
- * is also tried under its mirror root.
+ * Relative names are tried against the folders mentioned earlier in the
+ * thread (most recent first), then the thread's working folder and extra
+ * roots; each of those is also tried under its mirror root.
  */
 export function candidatePaths(
   text: string,
@@ -106,6 +143,7 @@ export function candidatePaths(
   workspace: string | null,
   mirrors: MirrorPair[],
   home: string,
+  extra: string[] = [],
 ): string[] {
   const c = classify(text);
   if (!c) return [];
@@ -113,8 +151,8 @@ export function candidatePaths(
   if (c.kind === "absolute") direct.push(stripSlash(c.value));
   else if (c.kind === "home") direct.push(stripSlash(expandHome(c.value, home)));
   else {
-    const roots = [...bases.slice().reverse(), ...(workspace ? [workspace] : [])];
-    for (const root of roots) direct.push(joinPath(expandHome(root, home), c.value));
+    for (const root of rootFolders(bases, workspace, mirrors, home, extra)) direct.push(joinPath(root, c.value));
+    return [...new Set(direct)];
   }
   const all: string[] = [];
   for (const p of direct) {

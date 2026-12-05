@@ -128,24 +128,41 @@ export const harnessFor = (choice: HomeChoice, modelId: string | null | undefine
  */
 type ExecutionSource = "explicit" | "client-preference";
 /**
+ * The thinking levels a Local chat on Claude Code does not offer. bb's picker lists Claude's own
+ * levels for every chat on Claude Code. A local model's chat template refuses "max" (26 Nov 2026:
+ * Qwen answered "Unexpected reasoning effort max" and the chat stopped on its first message), and
+ * "ultracode" is extra high plus an online multi-agent workflow. Low, Medium, High and Extra High stay.
+ */
+export const LOCAL_REFUSED_LEVELS: readonly string[] = ["ultracode", "max"];
+/** What a refused level becomes: High, bb's own default level, the one every earlier Local chat ran on. */
+export const LOCAL_LEVEL = "high";
+/** bb's label on the picker button of each refused level (bb core, reasoning-labels.ts). */
+export const LOCAL_REFUSED_LABELS: readonly string[] = ["Ultracode", "Max"];
+export const isRefusedLocalLevel = (level: unknown): boolean => typeof level === "string" && LOCAL_REFUSED_LEVELS.includes(level);
+/**
  * The permission mode. The box is seeded with the profile's mode (`defaultPermissionMode`), and
  * bb marks a seeded mode "explicit" whatever the user does, so an explicit Accept Edits or Full
  * Access is what the picker showed and is kept. Everything else becomes `startMode`: auto ("Approve
  * for me", never used for a local model), and any mode not marked explicit, which means the seed
  * was not applied and the mode is the project's remembered one, never shown as the user's choice.
  * The result is marked "explicit": like the model, bb's server drops a mode that carries no source.
+ *
+ * The thinking level. A level the local model refuses (LOCAL_REFUSED_LEVELS) becomes High and is
+ * marked "explicit" for the same reason. Any other level is sent as the box gave it.
  */
 export function localClaudeRequest<
-  T extends { providerId: string; model: string; permissionMode?: string; executionInputSources?: Partial<Record<string, ExecutionSource>> },
+  T extends { providerId: string; model: string; permissionMode?: string; reasoningLevel?: string; executionInputSources?: Partial<Record<string, ExecutionSource>> },
 >(request: T, modelId: string, startMode: LocalStartMode): T {
   const shown = request.executionInputSources?.permissionMode === "explicit" && (LOCAL_START_MODES as readonly unknown[]).includes(request.permissionMode);
+  const refused = isRefusedLocalLevel(request.reasoningLevel);
   return {
     ...request,
     providerId: LEAN_PROVIDER,
     // Ollama's own name for an Ollama model; an LM Studio model keeps its prefix, so the route knows where it runs.
     model: modelId.startsWith(OLLAMA_PREFIX) ? modelId.slice(OLLAMA_PREFIX.length) : modelId,
     permissionMode: shown ? request.permissionMode : startMode,
-    executionInputSources: { ...(request.executionInputSources ?? {}), providerId: "explicit", model: "explicit", permissionMode: "explicit" },
+    ...(refused ? { reasoningLevel: LOCAL_LEVEL } : {}),
+    executionInputSources: { ...(request.executionInputSources ?? {}), providerId: "explicit", model: "explicit", permissionMode: "explicit", ...(refused ? { reasoningLevel: "explicit" } : {}) },
   };
 }
 export function markForLocalClaude(model: { id: string; name?: string }, list?: UnlockedList): SessionProfileMark {

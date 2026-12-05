@@ -1,0 +1,189 @@
+{
+ "ok": true,
+ "schema": 1,
+ "rev": 3,
+ "exercises": [
+  {
+   "id": "6f1c2a54-0c1e-4f0e-9a35-2d6b7c1e0a11",
+   "name": "Landmine Press",
+   "equipment": "barbell",
+   "primary": [
+    "shoulders"
+   ],
+   "secondary": [
+    "chest",
+    "triceps"
+   ],
+   "kind": "weight_reps",
+   "custom": true,
+   "by": "daniel",
+   "updatedAt": "2026-11-29T18:05:00+01:00",
+   "rev": 1
+  }
+ ],
+ "plans": [
+  {
+   "id": "b2a7f0d3-5c44-4b6e-8f0a-91c3d2e4f5a6",
+   "name": "Chest and triceps",
+   "note": "Slow on the way down",
+   "by": "daniel",
+   "updatedAt": "2026-11-29T18:06:00+01:00",
+   "items": [
+    {
+     "id": "0a1b2c3d-0001-4000-8000-000000000001",
+     "exerciseId": "ex.bench-press-barbell",
+     "exerciseName": "Bench Press",
+     "sets": [
+      {
+       "kind": "warmup",
+       "kg": 40,
+       "reps": 10,
+       "restSeconds": 60
+      },
+      {
+       "kind": "work",
+       "kg": 80,
+       "reps": 8,
+       "restSeconds": 150
+      },
+      {
+       "kind": "work",
+       "kg": 80,
+       "reps": 8,
+       "restSeconds": 150
+      }
+     ]
+    },
+    {
+     "id": "0a1b2c3d-0002-4000-8000-000000000002",
+     "exerciseId": "6f1c2a54-0c1e-4f0e-9a35-2d6b7c1e0a11",
+     "exerciseName": "Landmine Press",
+     "supersetGroup": "A",
+     "sets": [
+      {
+       "kind": "work",
+       "kg": 30,
+       "reps": 10,
+       "restSeconds": 0
+      }
+     ]
+    },
+    {
+     "id": "0a1b2c3d-0003-4000-8000-000000000003",
+     "exerciseId": "ex.plank",
+     "exerciseName": "Plank",
+     "supersetGroup": "A",
+     "sets": [
+      {
+       "kind": "work",
+       "seconds": 45,
+       "restSeconds": 90
+      }
+     ]
+    }
+   ],
+   "rev": 2
+  }
+ ],
+ "sessions": [
+  {
+   "id": "c9d8e7f6-1111-4222-8333-444455556666",
+   "planId": "b2a7f0d3-5c44-4b6e-8f0a-91c3d2e4f5a6",
+   "name": "Chest and triceps",
+   "startedAt": "2026-11-29T18:10:00+01:00",
+   "endedAt": "2026-11-29T18:52:30+01:00",
+   "effort": 7,
+   "note": "Felt strong",
+   "device": "iphone",
+   "by": "daniel",
+   "updatedAt": "2026-11-29T18:53:00+01:00",
+   "items": [
+    {
+     "id": "1a000000-0001-4000-8000-000000000001",
+     "exerciseId": "ex.bench-press-barbell",
+     "exerciseName": "Bench Press",
+     "equipment": "barbell",
+     "sets": [
+      {
+       "id": "5e700000-0001-4000-8000-000000000001",
+       "kind": "warmup",
+       "plannedKg": 40,
+       "plannedReps": 10,
+       "plannedRestSeconds": 60,
+       "kg": 40,
+       "reps": 10,
+       "startedAt": "2026-11-29T18:10:20+01:00",
+       "endedAt": "2026-11-29T18:10:55+01:00",
+       "restTakenSeconds": 70,
+       "done": true
+      },
+      {
+       "id": "5e700000-0002-4000-8000-000000000002",
+       "kind": "work",
+       "plannedKg": 80,
+       "plannedReps": 8,
+       "plannedRestSeconds": 150,
+       "kg": 82.5,
+       "reps": 8,
+       "startedAt": "2026-11-29T18:12:05+01:00",
+       "endedAt": "2026-11-29T18:12:50+01:00",
+       "restTakenSeconds": 166,
+       "done": true
+      },
+      {
+       "id": "5e700000-0003-4000-8000-000000000003",
+       "kind": "work",
+       "plannedKg": 80,
+       "plannedReps": 8,
+       "plannedRestSeconds": 150,
+       "done": false
+      }
+     ]
+    },
+    {
+     "id": "1a000000-0002-4000-8000-000000000002",
+     "exerciseId": "6f1c2a54-0c1e-4f0e-9a35-2d6b7c1e0a11",
+     "exerciseName": "Landmine Press",
+     "equipment": "barbell",
+     "supersetGroup": "A",
+     "sets": [
+      {
+       "id": "5e700000-0004-4000-8000-000000000004",
+       "kind": "work",
+       "plannedKg": 30,
+       "plannedReps": 10,
+       "plannedRestSeconds": 0,
+       "kg": 30,
+       "reps": 10,
+       "startedAt": "2026-11-29T18:20:00+01:00",
+       "endedAt": "2026-11-29T18:20:40+01:00",
+       "restTakenSeconds": 0,
+       "done": true
+      }
+     ]
+    },
+    {
+     "id": "1a000000-0003-4000-8000-000000000003",
+     "exerciseId": "ex.plank",
+     "exerciseName": "Plank",
+     "equipment": "bodyweight",
+     "supersetGroup": "A",
+     "sets": [
+      {
+       "id": "5e700000-0005-4000-8000-000000000005",
+       "kind": "work",
+       "plannedSeconds": 45,
+       "plannedRestSeconds": 90,
+       "seconds": 50,
+       "startedAt": "2026-11-29T18:20:45+01:00",
+       "endedAt": "2026-11-29T18:21:35+01:00",
+       "restTakenSeconds": 95,
+       "done": true
+      }
+     ]
+    }
+   ],
+   "rev": 3
+  }
+ ]
+}

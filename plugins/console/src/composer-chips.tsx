@@ -31,9 +31,11 @@ import { useComposerHandle } from "./composer-bridge";
 import { HoldChip } from "./composer-chips-hold";
 import { LocalChip, localNow, useModelNow, useThreadMark } from "./session-profile-marks";
 import { isLocalMark, LEAN_PROVIDER, LOCAL_PROVIDER } from "./session-profile";
+import { LocalThinkingGuard } from "./local-thinking";
 import { AllowanceChip } from "./allowance";
 import { usePortalScopeProps } from "@/lib/portal-scope";
 import { useVisiblePoll } from "./visible-poll";
+import { sharedThreadContext } from "./thread-context-shared";
 import { Mac, mac, macLabel } from "./words";
 import { useProfile } from "./use-profile";
 import { handoffOn } from "../lib/profile-console";
@@ -383,7 +385,7 @@ function useThreadAccount(provider: PoolProvider, threadId: string | null) {
   const load = useCallback(async () => {
     if (!threadId) return;
     const asked = `${provider}:${threadId}`;
-    const r = (await sdk.threads.context({ threadId })) as unknown as { usage: null | { snapshot?: { providerSessionId?: string } } };
+    const r = (await sharedThreadContext(sdk, threadId)) as unknown as { usage: null | { snapshot?: { providerSessionId?: string } } };
     const sessionId = r.usage?.snapshot?.providerSessionId ?? null;
     if (!sessionId) return;
     const { accountId } = await rpc.call("pool_account", { provider, sessionId });
@@ -665,6 +667,8 @@ export function ComposerChips() {
     return createPortal(
       <>
         {local && (!inOpencode || now !== undefined) ? <LocalChip mark={local} now={now} /> : null}
+        {/* A Local chat on Claude Code: bb's thinking menu without the levels the local model refuses. */}
+        {local && thread.providerId === LEAN_PROVIDER ? <LocalThinkingGuard threadId={thread.id} /> : null}
         {holdOn ? <HoldChip threadId={thread.id} /> : null}
         {handoffOn(profile) && moveOn ? <M1Chip thread={thread} /> : null}
         {accountsOn && markKnown && !stillLocal && poolProviderOf(thread.providerId) ? <AccountChip provider={poolProviderOf(thread.providerId)!} threadId={thread.id} /> : null}

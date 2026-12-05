@@ -39,12 +39,23 @@ BW_KEEP=(mac-setup.sh phone-install.sh QUICKSTART.md)
 
 # folder | bb plugin id | source worktree | subdirectory of that worktree
 SPEC=(
-  "console|navaigate-skin|cr-console-release|."
-  "fleet|fleet|cr-fleet|fleet"
-  "helper-desk|helper-desk|cr-hd|helper-desk"
+  "console|navaigate-skin|cr117-console|."
+  "fleet|fleet|cr117-mods|fleet"
+  "helper-desk|helper-desk|cr117-mods|helper-desk"
+  "cache-clock|cache-clock|cr117-mods|cache-clock"
+  "reflect|reflect|cr117-mods|reflect"
+  "screen-share|screen-share|cr117-mods|screen-share"
+  "finder-links|finder-links|cr117-mods|finder-links"
+  "add-mcp|add-mcp|cr117-mods|add-mcp"
+  "paper-slate|paper-slate|cr117-mods|paper-slate"
   "navmotion-skin|navmotion-skin|cr-navmotion|."
   "prompt-stack|prompt-stack|cr-prompt-stack|."
   "duo-layout|duo-layout|cr-duo-layout|."
+  "daily-brief|daily-brief|cr117-daily-brief|."
+  "navi|navi|cr117-navi|."
+  "dock|dock|cr117-dock|."
+  "inline-images|inline-images|cr117-inline-images|."
+  "agent-flow|agent-flow|cr117-agent-flow|."
 )
 # LICENSE and NOTICE are the ones the other plugin folders carry.
 LICENSE_FROM="$OVERLAY/plugins/kanban/LICENSE"

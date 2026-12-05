@@ -14,7 +14,7 @@ import {
   useBbNavigate,
   useComposer,
 } from "@get-bb/plugin-sdk/app";
-import type { rpcContract, ScreenShareState } from "./server";
+import type { MailNames, rpcContract, ScreenShareState } from "./server";
 import { DEFAULT_COMPANIES, DEFAULT_KNOWN_NAMES, detect, mergeMatches, parseList, type DetectOptions } from "./detect";
 import { createMasker, highlightSupported, type Masker } from "./masker";
 import "./styles.css";
@@ -45,6 +45,24 @@ async function toggle(source: string) {
   await setEnabled(!(current?.enabled ?? false), source);
 }
 
+// ---- people learned from Apple Mail (shared per window) -------------------------
+let mail: MailNames | null = null;
+const mailListeners = new Set<() => void>();
+function setMail(next: MailNames) {
+  mail = next;
+  for (const l of mailListeners) l();
+}
+function useMailNames(): MailNames | null {
+  return useSyncExternalStore(
+    (l) => {
+      mailListeners.add(l);
+      return () => mailListeners.delete(l);
+    },
+    () => mail,
+    () => mail,
+  );
+}
+
 // ---- masker lifetime -----------------------------------------------------------
 let masker: Masker | null = null;
 function stopMasker() {
@@ -65,14 +83,16 @@ function applyMasker(enabled: boolean, options: DetectOptions) {
   masker = createMasker(document.body, options);
 }
 
-function optionsFrom(values: Record<string, unknown> | undefined): DetectOptions {
+function optionsFrom(values: Record<string, unknown> | undefined, learned: MailNames | null): DetectOptions {
   const known = parseList(values?.knownNames);
   const companies = parseList(values?.companies);
+  const fromMail = values?.hideMailContacts === true && learned ? [...learned.names, ...learned.parts] : [];
   return {
-    knownNames: known.length > 0 ? known : DEFAULT_KNOWN_NAMES,
+    knownNames: [...(known.length > 0 ? known : DEFAULT_KNOWN_NAMES), ...fromMail],
     companies: companies.length > 0 ? companies : DEFAULT_COMPANIES,
     maskCompanies: values?.maskCompanies === true,
     aggressiveNames: values?.aggressiveNames !== false,
+    maskPercentages: values?.maskPercentages !== false,
   };
 }
 
@@ -85,16 +105,26 @@ function ScreenShareController() {
   const seenConnected = useRef(false);
   rpcRef = rpc;
 
-  const options = useMemo(() => optionsFrom(values as Record<string, unknown> | undefined), [values]);
+  const learned = useMailNames();
+  const options = useMemo(() => optionsFrom(values as Record<string, unknown> | undefined, learned), [values, learned]);
 
   useEffect(() => {
     rpc.call("state_get").then(setState, () => undefined);
+    rpc.call("mail_names_get").then(setMail, () => undefined);
   }, [rpc]);
+
+  useRealtime("mail-names", (payload) => {
+    const p = payload as MailNames | null;
+    if (p && Array.isArray(p.names) && Array.isArray(p.parts)) setMail(p);
+  });
 
   // Signals are not replayed: reconcile after every reconnect (phone waking up, laptop lid).
   useEffect(() => {
     if (connection !== "connected") return;
-    if (seenConnected.current) rpc.call("state_get").then(setState, () => undefined);
+    if (seenConnected.current) {
+      rpc.call("state_get").then(setState, () => undefined);
+      rpc.call("mail_names_get").then(setMail, () => undefined);
+    }
     seenConnected.current = true;
   }, [connection, rpc]);
 
@@ -122,7 +152,7 @@ function ScreenShareBanner() {
       <span className="ssm-dot" aria-hidden="true" />
       <span className="ssm-label">Screen-share mode:</span>
       <span className="ssm-detail">
-        emails, phones, amounts and names hidden on screen
+        names, contact details, money, bank and register numbers, keys and addresses hidden on screen
         {highlightSupported() ? "" : " (this browser cannot paint the masks; update it before sharing)"}
       </span>
       <button type="button" className="ssm-off" onClick={() => void setEnabled(false, "banner")}>
@@ -133,7 +163,7 @@ function ScreenShareBanner() {
 }
 
 const PREVIEW_TEXT =
-  "Maya Lopez (maya@northwind.example, +44 20 7946 0958) asked for a call back about the $48,000 renewal. Invoice to IBAN GB33 BUKB 2020 1555 5555 55.";
+  "Maya Lopez (maya@northwind.example, +44 20 7946 0958) asked for a call back about the $48,000 renewal at 20% margin. Invoice to IBAN GB33 BUKB 2020 1555 5555 55, vendor 500123, HRB 98765. Key sk-ant-api03-Xk29fLq8Wm4Zp7Rt, server 10.20.30.40.";
 
 /** The sample sentence with each detected span drawn as a grey bar. */
 function Preview({ options, on }: { options: DetectOptions; on: boolean }) {
@@ -177,12 +207,31 @@ function ScreenSharePanel() {
   const [companies, setCompanies] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const options = useMemo(() => optionsFrom(v), [values]);
+  const [learning, setLearning] = useState(false);
+  const learned = useMailNames();
+  const options = useMemo(() => optionsFrom(v, learned), [values, learned]);
   const on = state?.enabled === true;
+  // Off until settings have loaded and the user has switched it on: Mail is opt-in.
+  const mailOn = v.hideMailContacts === true;
 
   useEffect(() => {
     if (!state) rpc.call("state_get").then(setState, () => undefined);
   }, [rpc, state]);
+  useEffect(() => {
+    if (!learned) rpc.call("mail_names_get").then(setMail, () => undefined);
+  }, [rpc, learned]);
+  const learnNow = async () => {
+    setLearning(true);
+    try {
+      setMail(await rpc.call("mail_names_refresh", null));
+    } finally {
+      setLearning(false);
+    }
+  };
+  const learnedWhen =
+    learned && learned.updatedAt > 0
+      ? new Date(learned.updatedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+      : "not yet";
 
   const flip = async (enabled: boolean) => setState(await rpc.call("state_set", { enabled, source: "panel" }));
   const save = async (patch: Record<string, string | boolean>) => {
@@ -211,7 +260,7 @@ function ScreenSharePanel() {
           <strong>{on ? "Screen-share mode is on" : "Screen-share mode is off"}</strong>
           <span>
             {on
-              ? "On for every screen · masks names, emails, phones, amounts, IBANs, VAT numbers"
+              ? "On for every screen · masks names, emails, phones, amounts, IBANs, VAT and register numbers, keys, IPs, addresses"
               : "Turn it on before you share your screen, record or demo a chat"}
           </span>
           <span className="ssm-hint">Shortcut Cmd+Alt+S, or send /screenshare in any chat</span>
@@ -222,6 +271,33 @@ function ScreenSharePanel() {
         <strong className="ssm-h">Preview</strong>
         <Preview options={options} on />
         <span className="ssm-hint">Copy and paste still gives the real text. The chat box is never masked.</span>
+      </div>
+
+      <div className="ssm-card">
+        <strong className="ssm-h">People you email</strong>
+        <label className="ssm-check">
+          <input
+            type="checkbox"
+            checked={mailOn}
+            onChange={(e) => void save({ hideMailContacts: e.target.checked })}
+          />
+          Hide everyone I have written to or replied to (from Apple Mail on this Mac)
+        </label>
+        <span className="ssm-hint">
+          {learned ? `${learned.names.length} people, updated ${learnedWhen}. Refreshes daily.` : "Loading..."}
+          {learned?.error ? ` Last refresh failed: ${learned.error}` : ""}
+        </span>
+        <div className="ssm-row">
+          <button type="button" className="ssm-btn" disabled={learning || !mailOn} onClick={() => void learnNow()}>
+            {learning ? "Reading Mail..." : "Refresh now"}
+          </button>
+        </div>
+        {learned && learned.names.length > 0 && (
+          <details className="ssm-details">
+            <summary>Show the list</summary>
+            <p className="ssm-people">{learned.names.join(", ")}</p>
+          </details>
+        )}
       </div>
 
       <div className="ssm-card">
@@ -248,6 +324,10 @@ function ScreenSharePanel() {
         <label className="ssm-check">
           <input type="checkbox" checked={v.aggressiveNames !== false} onChange={(e) => void save({ aggressiveNames: e.target.checked })} />
           Hide any capitalised pair of words (safer, hides a little more than needed)
+        </label>
+        <label className="ssm-check">
+          <input type="checkbox" checked={v.maskPercentages !== false} onChange={(e) => void save({ maskPercentages: e.target.checked })} />
+          Hide percentages (equity splits, commission, margins)
         </label>
         <div className="ssm-row">
           <button
@@ -311,7 +391,7 @@ export default definePluginApp((app) => {
         id: "toggle",
         label: "Screen-share mode",
         icon: "EyeOff",
-        description: "Hide names, emails, phone numbers and amounts on every screen, or show them again",
+        description: "Hide names, contact details, money, account numbers, keys and addresses on every screen, or show them again",
         run: () => toggle("plus-menu"),
       },
     ],

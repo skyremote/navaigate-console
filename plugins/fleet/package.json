@@ -1,7 +1,14 @@
 {
   "name": "bb-plugin-fleet",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
+  "description": "One board for every Mac running bb: what each machine can reach, what is running where, and a box to start work on any of them.",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/skyremote/navaigate-console.git",
+    "directory": "plugins/fleet"
+  },
   "engines": {
     "bb": ">=0.46",
     "bbPluginSdk": ">=0.6.37"

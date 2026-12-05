@@ -1,0 +1,11 @@
+{
+ "ok": true,
+ "schema": 1,
+ "rev": 3,
+ "accepted": {
+  "exercises": 1,
+  "plans": 1,
+  "sessions": 1
+ },
+ "kept": []
+}

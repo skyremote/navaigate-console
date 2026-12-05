@@ -528,5 +528,13 @@
   },
   "EXTRA-AO": {
     "kind": "compose"
+  },
+  "EXTRA-AP": {
+    "kind": "panel",
+    "path": "home"
+  },
+  "EXTRA-AQ": {
+    "kind": "panel",
+    "path": "home"
   }
 }

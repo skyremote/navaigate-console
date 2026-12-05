@@ -25,6 +25,9 @@
     "app.tsx",
     "detector.ts",
     "writers.ts",
+    "destinations.ts",
+    "savedlog.ts",
+    "profile",
     "components",
     "lib",
     "hooks"

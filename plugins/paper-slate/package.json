@@ -1,0 +1,38 @@
+{
+  "name": "bb-plugin-paper-slate",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "An optional calm theme for bb: warm paper in light mode, slate with lifted cards in dark mode.",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/skyremote/navaigate-console.git",
+    "directory": "plugins/paper-slate"
+  },
+  "engines": {
+    "bb": ">=0.50"
+  },
+  "bb": {
+    "name": "Paper and Slate",
+    "description": "A calm theme for bb: warm paper in light mode, slate with lifted cards in dark mode.",
+    "branding": {
+      "icon": "Palette"
+    },
+    "server": "./server.ts",
+    "skills": [
+      "skills"
+    ],
+    "themes": [
+      {
+        "id": "paper-slate",
+        "name": "Paper and Slate",
+        "description": "Warm paper and ink by day, slate and lifted cards by night. One blue for live work.",
+        "css": "./themes/paper-slate.css",
+        "codeTheme": {
+          "dark": "vitesse-dark",
+          "light": "vitesse-light"
+        }
+      }
+    ]
+  }
+}

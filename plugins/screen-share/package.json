@@ -1,14 +1,21 @@
 {
   "name": "bb-plugin-screen-share",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "type": "module",
+  "description": "Grey out names, contact details, money, account numbers, keys and addresses on every bb screen before you share or record it.",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/skyremote/navaigate-console.git",
+    "directory": "plugins/screen-share"
+  },
   "engines": {
     "bb": ">=0.46",
     "bbPluginSdk": ">=0.6.49"
   },
   "bb": {
     "name": "Screen Share",
-    "description": "Grey out names, emails, phone numbers and amounts on every bb screen before you share or record it.",
+    "description": "Grey out names, contact details, money, account numbers, keys and addresses on every bb screen before you share or record it.",
     "branding": {
       "icon": "EyeOff"
     },
@@ -52,7 +59,6 @@
     "vitest": "^4.1.12",
     "jsdom": "^29.1.1"
   },
-  "description": "Grey out names, emails, phone numbers and amounts on every bb screen before you share or record it.",
   "scripts": {
     "check": "tsc --noEmit",
     "test": "vitest run",

@@ -14,6 +14,10 @@
 
 **A usage dock under the chat box.** A comet-dial gauge for context used, the point where auto-compaction starts, and the plan windows of the account the chat actually runs on.
 
+**A Home page in tabs.** Usage, Social Media, Email, Work and Money, one subject at a time; it opens on the tab you were last on, and a section you have switched off has no tab. The Usage tab shows Claude, Codex, Cursor and, while an Antigravity chat runs on this Mac, what is left of your Google AI plan as a Gemini row.
+
+**BB Health (off until you tick it in Setup).** A health tab on Home built on NavFit (github.com/skyremote/navfit): Sleep, Recovery and Strain from your own Oura ring and Apple Watch, a food log with goals, workouts, and a short written summary of the day. It needs your own Oura app, the NavFit iPhone app, and the plugin settings described in the README. Nothing of it runs, and no route or file is made, while it is unticked.
+
 **Charts in replies.** Agents can write `::nav-chart{kind="bars" data="Claude:31,Codex:14"}` and the reply shows a real chart. Kinds: bars, stats, split and steps. A bundled skill tells agents how to use it.
 
 **A light and dark theme that matches navaigate.dev** with a toggle in the sidebar footer, plus small touches on bb's own controls: a pill-style reasoning picker and quick, quiet button presses.
@@ -23,11 +27,14 @@
 - bb 0.44 or later.
 - Folders need the Projects & Sections plugin. To-do items are stored in bb's built-in Tasks plugin, so `bb tasks` keeps working. Per-account usage needs bb's Account Pooler; without it the dock reads the provider's own login.
 - Every part degrades on its own: if one of those plugins is missing, the rest of the plugin keeps working.
+- BB Health, when you tick it: your own Oura app credentials, the NavFit iPhone app for the Apple Watch and workouts, and Claude Code for the meal figures and the day summary. Server mode needs your own NavFit server (navfit-server).
 
 ## Data and permissions
 
 - To read the to-do list and which pooled account a chat runs on, the plugin opens the Tasks and Account Pooler databases on your machine read-only. All writes go through those plugins' own APIs.
 - Tags, flags and section order are stored in bb's plugin storage on your bb server.
-- The theme loads Inter, Inter Tight and IBM Plex Mono from Google Fonts. Nothing else leaves your machine.
+- The theme loads Inter, Inter Tight and IBM Plex Mono from Google Fonts.
+- BB Health, only when ticked: it reads Oura's API with your own Oura app, keeps your health data, food log and workouts in ~/.config/navaigate on this Mac (owner-only files), answers the NavFit app on token-guarded routes of your bb address, and works out meals and the day summary in hidden Claude Code chats in the project you name. In server mode it keeps none of that here and reads it from your own NavFit server.
+- Other features that use an outside service (Composio, Qonto, Blotato, ElevenLabs) say so in the README and stay off until you add your own keys.
 
-Source and issues: https://github.com/OWNER/bb-plugin-navaigate-skin
+Source and issues: https://github.com/skyremote/navaigate-console

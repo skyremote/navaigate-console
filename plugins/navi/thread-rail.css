@@ -1,0 +1,257 @@
+/* Hide the NavAIgate skin's voice shortcut in the thread header only. */
+[data-navi-thread-rail] [data-thread-header-workflow-actions] [role="group"][aria-label="Talk to Savvy"] {
+  display: none;
+}
+
+/* Keep Navi in view when the workflow controls extend past a narrow viewport. */
+@media (max-width: 767px) {
+  [data-navi-thread-rail] [data-thread-header-workflow-actions] [role="group"]:has(> [data-navi-thread-trigger]) {
+    order: -1;
+  }
+}
+
+/*
+ * Navi dropdown motion.
+ *
+ * Only transform, opacity and a small blur move, so the compositor draws every
+ * frame. Movement runs on springs: "pop" overshoots a little and is used where
+ * the travel is large enough to see it, "soft" settles with no overshoot.
+ * Fades are short and separate, so text is sharp long before a spring settles.
+ */
+:root {
+  --navi-pop: cubic-bezier(0.34, 1.4, 0.5, 1);
+  --navi-soft: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* linear() draws the real spring. Browsers without it keep the curves above. */
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --navi-pop: linear(0, 0.033, 0.115, 0.226, 0.35, 0.476, 0.596, 0.703, 0.795, 0.872, 0.932, 0.978, 1.011, 1.034, 1.047, 1.053, 1.054, 1.052, 1.047, 1.04, 1.033, 1.027, 1.02, 1.015, 1.01, 1.006, 1.003, 1.001, 0.999, 0.998, 0.997, 0.997, 0.997, 0.997, 0.998, 0.998, 0.998, 0.999, 0.999, 0.999, 1);
+    --navi-soft: linear(0, 0.048, 0.154, 0.28, 0.405, 0.518, 0.616, 0.698, 0.765, 0.819, 0.861, 0.894, 0.92, 0.94, 0.955, 0.966, 0.975, 0.981, 0.986, 0.99, 0.992, 0.994, 0.996, 0.997, 0.998, 0.998, 1);
+  }
+}
+
+/* A fixed height: the dropdown opens at its final size and never grows. */
+.navi-thread-popover {
+  width: min(26rem, var(--radix-popover-content-available-width, calc(100vw - 24px)));
+  height: min(34rem, var(--radix-popover-content-available-height, calc(100dvh - 24px)));
+  border-radius: 14px;
+  transform-origin: var(--radix-popover-content-transform-origin);
+  /* Grows out of the waveform button on the pop spring while it fades and sharpens. */
+  animation:
+    navi-popover-scale 520ms var(--navi-pop),
+    navi-popover-fade 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* One exit animation: bb removes the dropdown when the first one ends. */
+.navi-thread-popover[data-state="closed"] {
+  animation: navi-popover-out 170ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+@keyframes navi-popover-scale {
+  from {
+    transform: scale(0.8);
+  }
+}
+
+@keyframes navi-popover-fade {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+@keyframes navi-popover-out {
+  to {
+    opacity: 0;
+    transform: scale(0.88);
+    filter: blur(4px);
+  }
+}
+
+/* The recorder, the search box and the list rise into place one after another. */
+.navi-rise {
+  animation:
+    navi-rise-move 460ms var(--navi-soft) backwards,
+    navi-rise-fade 220ms ease-out backwards;
+  animation-delay: calc(40ms + var(--navi-rise, 0) * 45ms);
+}
+
+@keyframes navi-rise-move {
+  from {
+    transform: translateY(12px);
+  }
+}
+
+@keyframes navi-rise-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The waveform button dips when pressed, and its icon pops as the dropdown opens. */
+[data-navi-thread-trigger],
+.navi-press {
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    transform 420ms var(--navi-soft);
+}
+
+[data-navi-thread-trigger]:active,
+.navi-press:active {
+  transform: scale(0.88);
+  transition-duration: 150ms, 150ms, 90ms;
+}
+
+[data-navi-thread-trigger][data-state="open"] [data-icon-root] {
+  animation: navi-icon-pop 460ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes navi-icon-pop {
+  0% {
+    transform: scale(0.78);
+  }
+
+  45% {
+    transform: scale(1.16);
+  }
+}
+
+/* Rows and buttons in the dropdown give a little under the pointer. */
+.navi-thread-popover [data-navi-row],
+.navi-thread-popover button {
+  transition-property: color, background-color, border-color, transform;
+  transition-duration: 150ms, 150ms, 150ms, 380ms;
+  transition-timing-function: ease, ease, ease, var(--navi-soft);
+}
+
+/* Hover colours stay instant, as everywhere else in bb. */
+.navi-thread-popover [data-navi-row]:hover,
+.navi-thread-popover button:hover {
+  transition-duration: 0ms, 0ms, 0ms, 380ms;
+}
+
+/* Mouse only: on a touch screen a row would dip each time a scroll starts on it. */
+@media (hover: hover) and (pointer: fine) {
+  .navi-thread-popover [data-navi-row]:active {
+    transform: scale(0.98);
+    transition-duration: 150ms, 150ms, 150ms, 90ms;
+  }
+}
+
+.navi-thread-popover button:active {
+  transform: scale(0.95);
+  transition-duration: 150ms, 150ms, 150ms, 90ms;
+}
+
+/* Pressing the + inside a row moves the +, not the row. */
+.navi-thread-popover [data-navi-row]:has(button:active) {
+  transform: none;
+}
+
+/*
+ * Opening a meeting is the iPhone push: the meeting slides in from the right
+ * over the list, and the list shifts left and dims. Back reverses it. These are
+ * transitions, so a quick open and back turns round from where it is.
+ */
+.navi-thread-list {
+  transition:
+    transform 460ms var(--navi-soft),
+    opacity 300ms ease;
+}
+
+.navi-thread-list[data-pushed] {
+  transform: translateX(-24%);
+  opacity: 0.35;
+}
+
+.navi-thread-sheet {
+  box-shadow: -18px 0 28px -22px rgb(0 0 0 / 0.5);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition:
+    transform 460ms var(--navi-soft),
+    visibility 0s linear 460ms;
+}
+
+.navi-thread-sheet[data-open] {
+  transform: translateX(0);
+  visibility: visible;
+  transition:
+    transform 460ms var(--navi-soft),
+    visibility 0s;
+}
+
+@starting-style {
+  .navi-thread-sheet[data-open] {
+    transform: translateX(100%);
+  }
+}
+
+/* The offer to record a meeting rises in above the message box. */
+.navi-prompt {
+  animation:
+    navi-rise-move 460ms var(--navi-soft) backwards,
+    navi-rise-fade 220ms ease-out backwards;
+}
+
+/* Placeholder rows on the first read. */
+.navi-skeleton {
+  background: color-mix(in oklab, var(--foreground) 12%, transparent);
+  animation: navi-skeleton 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes navi-skeleton {
+  from {
+    opacity: 0.45;
+  }
+}
+
+/* Reduced motion keeps the fades and drops every movement, spring and blur. */
+@media (prefers-reduced-motion: reduce) {
+  .navi-thread-popover {
+    animation: navi-fade-in 180ms ease-out;
+  }
+
+  .navi-thread-popover[data-state="closed"] {
+    animation: navi-fade-out 120ms ease-out forwards;
+  }
+
+  .navi-rise,
+  .navi-prompt,
+  [data-navi-thread-trigger][data-state="open"] [data-icon-root],
+  .navi-skeleton {
+    animation: none;
+  }
+
+  [data-navi-thread-trigger]:active,
+  .navi-press:active,
+  .navi-thread-popover [data-navi-row]:active,
+  .navi-thread-popover button:active {
+    transform: none;
+  }
+
+  .navi-thread-list,
+  .navi-thread-list[data-pushed] {
+    transform: none;
+    transition: opacity 150ms ease;
+  }
+
+  .navi-thread-sheet,
+  .navi-thread-sheet[data-open] {
+    transition: none;
+  }
+}
+
+@keyframes navi-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes navi-fade-out {
+  to {
+    opacity: 0;
+  }
+}

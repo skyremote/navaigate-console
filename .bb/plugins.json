@@ -62,6 +62,34 @@
     {
       "name": "prompt-stack",
       "source": "./plugins/prompt-stack"
+    },
+    {
+      "name": "add-mcp",
+      "source": "./plugins/add-mcp"
+    },
+    {
+      "name": "paper-slate",
+      "source": "./plugins/paper-slate"
+    },
+    {
+      "name": "agent-flow",
+      "source": "./plugins/agent-flow"
+    },
+    {
+      "name": "inline-images",
+      "source": "./plugins/inline-images"
+    },
+    {
+      "name": "dock",
+      "source": "./plugins/dock"
+    },
+    {
+      "name": "daily-brief",
+      "source": "./plugins/daily-brief"
+    },
+    {
+      "name": "navi",
+      "source": "./plugins/navi"
     }
   ]
 }

@@ -228,10 +228,16 @@ function ReflectPanel({ threadId }: { threadId: string }) {
             <dt>Second brain</dt>
             <dd>
               <code>{paths.brain || "not set"}</code>
+              {paths.brain && paths.brainAfter ? (
+                <>
+                  {" then "}
+                  <code>{paths.brainAfter}</code>
+                </>
+              ) : null}
             </dd>
           </dl>
         )}
-        <p className="rf-muted">Change these in Settings, Plugins, Reflect.</p>
+        <p className="rf-muted">Change these in Settings, Plugins, Reflect. An empty setting falls back to the NavAIgate Console profile, if you have one.</p>
       </section>
     </div>
   );

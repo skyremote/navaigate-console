@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { createMasker, HIGHLIGHT_NAME, type HighlightLike, type MaskerDeps } from "../masker";
-import type { DetectOptions } from "../detect";
+import { DEFAULT_COMPANIES, DEFAULT_KNOWN_NAMES, type DetectOptions } from "../detect";
 
-const opts: DetectOptions = { knownNames: ["Rowan Hale"], companies: ["Northwind"], maskCompanies: false, aggressiveNames: true };
+const opts: DetectOptions = { knownNames: DEFAULT_KNOWN_NAMES, companies: [...DEFAULT_COMPANIES, "Acme"], maskCompanies: false, aggressiveNames: true };
 
 function fakeDeps() {
   const store = new Map<string, HighlightLike>();
@@ -38,9 +38,9 @@ function fakeDeps() {
 }
 
 const HTML = `<aside><div>Call Maya Lopez</div></aside>
-<main><table><tr><td>Owen Whitford</td><td>owen@northvale.co</td><td>+44 7700 900123</td><td>Northvale</td><td>$48,000</td></tr></table>
-<p>Northwind renewed for <b>€700</b>.</p><h2>Quarterly Business Review</h2>
-<div contenteditable="true">Priya Shah typed $5 here</div><textarea>Tom Ellis</textarea></main>`;
+<main><table><tr><td>Diana Sampleford</td><td>diana@northvale.example</td><td>+44 7700 900123</td><td>Northvale</td><td>$48,000</td></tr></table>
+<p>Acme renewed for <b>€700</b>.</p><h2>Quarterly Business Review</h2>
+<div contenteditable="true">Priya Shah typed $5 here</div><textarea>Theo Example</textarea></main>`;
 
 describe("masker", () => {
   it("paints without touching the DOM and clears exactly on dispose", () => {
@@ -48,7 +48,7 @@ describe("masker", () => {
     const before = document.body.innerHTML;
     const { deps, store, painted } = fakeDeps();
     const m = createMasker(document.body, opts, deps)!;
-    expect(painted()).toEqual(["$48,000", "+44 7700 900123", "Maya Lopez", "Owen Whitford", "owen@northvale.co", "€700"].sort());
+    expect(painted()).toEqual(["$48,000", "+44 7700 900123", "Diana Sampleford", "Maya Lopez", "diana@northvale.example", "€700"].sort());
     expect(document.body.innerHTML).toBe(before);
     m.dispose();
     expect(store.has(HIGHLIGHT_NAME)).toBe(false);
@@ -61,14 +61,14 @@ describe("masker", () => {
     const m = createMasker(document.body, opts, deps)!;
     expect(painted()).toEqual([]);
     const text = document.getElementById("p")!.firstChild as Text;
-    text.data = "Draft for Lena Fischer at lena@summitpeak.de";
+    text.data = "Draft for Lena Musterfrau at lena@summitpeak.example";
     await flush();
-    expect(painted()).toEqual(["Lena Fischer", "lena@summitpeak.de"]);
+    expect(painted()).toEqual(["Lena Musterfrau", "lena@summitpeak.example"]);
     const row = document.createElement("div");
     row.textContent = "Sam Carter owes £18,200";
     document.body.querySelector("main")!.appendChild(row);
     await flush();
-    expect(painted()).toEqual(["Lena Fischer", "Sam Carter", "lena@summitpeak.de", "£18,200"]);
+    expect(painted()).toEqual(["Lena Musterfrau", "Sam Carter", "lena@summitpeak.example", "£18,200"]);
     row.remove();
     text.data = "Draft cleared";
     await flush();
@@ -77,12 +77,12 @@ describe("masker", () => {
   });
 
   it("re-applies when options change", () => {
-    document.body.innerHTML = "<p>Northwind renewed</p>";
+    document.body.innerHTML = "<p>Acme renewed</p>";
     const { deps, painted } = fakeDeps();
     const m = createMasker(document.body, opts, deps)!;
     expect(painted()).toEqual([]);
     m.setOptions({ ...opts, maskCompanies: true });
-    expect(painted()).toEqual(["Northwind"]);
+    expect(painted()).toEqual(["Acme"]);
     m.dispose();
   });
 

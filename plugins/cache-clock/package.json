@@ -1,7 +1,14 @@
 {
   "name": "bb-plugin-cache-clock",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
+  "description": "Countdown until a Claude Code thread's prompt cache goes cold, Keep warm, and a manual handoff to a new thread.",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/skyremote/navaigate-console.git",
+    "directory": "plugins/cache-clock"
+  },
   "engines": {
     "bb": ">=0.46",
     "bbPluginSdk": ">=0.6.49"

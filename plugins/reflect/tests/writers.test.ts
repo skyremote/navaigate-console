@@ -131,4 +131,24 @@ describe("Writers", () => {
     expect((await writers.saveBrain("/usr/local/bin/notes add {rule}", "No emojis.", "thr_demo", true)).status).toBe("exists");
     await expect(writers.saveBrain("  ", "No emojis.", "thr_demo", false)).rejects.toThrow(/No second-brain command/);
   });
+
+  it("runs the follow-up command after a save, and a failed follow-up keeps the save", async () => {
+    const calls: string[][] = [];
+    let followUpCode = 0;
+    const run: Runner = async (file, args) => {
+      calls.push([file, ...args]);
+      return file === "/usr/local/bin/notes-sync" ? { code: followUpCode, stdout: "", stderr: "offline" } : { code: 0, stdout: "", stderr: "" };
+    };
+    const writers = new Writers("/tmp/unused", run);
+    const ok = await writers.saveBrain("/usr/local/bin/notes add {rule}", "No emojis.", "thr_demo", false, "/usr/local/bin/notes-sync now --from {thread}");
+    expect(calls[1]).toEqual(["/usr/local/bin/notes-sync", "now", "--from", "thr_demo"]);
+    expect(ok.status).toBe("saved");
+    expect(ok.note).toMatch(/follow-up command ran/);
+    followUpCode = 1;
+    const failed = await writers.saveBrain("/usr/local/bin/notes add {rule}", "No hashtags.", "thr_demo", false, "/usr/local/bin/notes-sync now");
+    expect(failed.status).toBe("saved");
+    expect(failed.note).toMatch(/follow-up command failed: offline/);
+    expect((await writers.saveBrain("/usr/local/bin/notes add {rule}", "No emojis.", "thr_demo", true, "/usr/local/bin/notes-sync")).status).toBe("exists");
+    expect(calls.length).toBe(4);
+  });
 });

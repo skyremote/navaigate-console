@@ -1,6 +1,6 @@
 // Money on Home: Qonto balances and this month's in and out, read-only, for
 // several Qonto organisations. The first is the existing Qonto login and
-// secret key (NavAIgate GmbH & Co. KG); more come from the secret setting
+// secret key (labelled "Main organisation"); more come from the secret setting
 // qontoMore, one per line as Label|login|secret. Accounts connected inside
 // Qonto (such as Revolut) are included. A combined total is given in EUR.
 import { z } from "zod";
@@ -28,7 +28,7 @@ export const moneySchema = z.object({
 type Money = z.infer<typeof moneySchema>;
 type Org = Money["orgs"][number];
 
-export const FIRST_ORG = "NavAIgate GmbH & Co. KG";
+export const FIRST_ORG = "Main organisation";
 
 export function parseMore(raw: unknown): Array<{ label: string; login: string; secret: string }> {
   return String(raw ?? "")

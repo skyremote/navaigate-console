@@ -1,27 +1,69 @@
 {
   "about": "Where each release plugin folder was copied from. Written by scripts/sync-release.sh; do not edit by hand.",
-  "release": "1.16.0",
+  "release": "1.17.1",
   "plugins": [
     {
       "folder": "plugins/console",
       "pluginId": "navaigate-skin",
       "sourceRepo": "navaigate-console-plugin",
-      "branch": "navaigate/community-release-1.14.0",
-      "commit": "a44d7ff6b52e33612d1532d83bcbcad796fbb4cc"
+      "branch": "navaigate/community-release-1.17.1-cache",
+      "commit": "5296aaa80bf363b623bd2c87a7759b79c65a6922"
     },
     {
       "folder": "plugins/fleet",
       "pluginId": "fleet",
       "sourceRepo": "navaigate-bb-mods",
-      "branch": "navaigate/community-release-fleet-20261101",
-      "commit": "335453254ed11cdde3baccaff51e164c08a5977e"
+      "branch": "navaigate/community-release-1.17.1-theme",
+      "commit": "ab8e262cd8e951fc2075c2e414e424e61a329927"
     },
     {
       "folder": "plugins/helper-desk",
       "pluginId": "helper-desk",
       "sourceRepo": "navaigate-bb-mods",
-      "branch": "navaigate/community-release-hd-20261101",
-      "commit": "c270154b2fbbf8055a7f55b7dec6ec3e234f4e81"
+      "branch": "navaigate/community-release-1.17",
+      "commit": "47900615d298789c5f105649eca6b94b1722c98d"
+    },
+    {
+      "folder": "plugins/cache-clock",
+      "pluginId": "cache-clock",
+      "sourceRepo": "navaigate-bb-mods",
+      "branch": "navaigate/community-release-1.17",
+      "commit": "47900615d298789c5f105649eca6b94b1722c98d"
+    },
+    {
+      "folder": "plugins/reflect",
+      "pluginId": "reflect",
+      "sourceRepo": "navaigate-bb-mods",
+      "branch": "navaigate/community-release-1.17",
+      "commit": "47900615d298789c5f105649eca6b94b1722c98d"
+    },
+    {
+      "folder": "plugins/screen-share",
+      "pluginId": "screen-share",
+      "sourceRepo": "navaigate-bb-mods",
+      "branch": "navaigate/community-release-1.17",
+      "commit": "47900615d298789c5f105649eca6b94b1722c98d"
+    },
+    {
+      "folder": "plugins/finder-links",
+      "pluginId": "finder-links",
+      "sourceRepo": "navaigate-bb-mods",
+      "branch": "navaigate/community-release-1.17",
+      "commit": "47900615d298789c5f105649eca6b94b1722c98d"
+    },
+    {
+      "folder": "plugins/add-mcp",
+      "pluginId": "add-mcp",
+      "sourceRepo": "navaigate-bb-mods",
+      "branch": "navaigate/community-release-1.17.1-theme",
+      "commit": "ab8e262cd8e951fc2075c2e414e424e61a329927"
+    },
+    {
+      "folder": "plugins/paper-slate",
+      "pluginId": "paper-slate",
+      "sourceRepo": "navaigate-bb-mods",
+      "branch": "navaigate/community-release-1.17.1-theme",
+      "commit": "ab8e262cd8e951fc2075c2e414e424e61a329927"
     },
     {
       "folder": "plugins/navmotion-skin",
@@ -43,6 +85,41 @@
       "sourceRepo": "bb-plugin-duo-layout",
       "branch": "navaigate/community-release-20261129",
       "commit": "064b82a430be9c4c0e93ee2abb45ba271142f483"
+    },
+    {
+      "folder": "plugins/daily-brief",
+      "pluginId": "daily-brief",
+      "sourceRepo": "bb-plugin-daily-brief",
+      "branch": "navaigate/community-release-1.17.1",
+      "commit": "6ea7b7f6064e1864954118a29d704bc1eeec1cc2"
+    },
+    {
+      "folder": "plugins/navi",
+      "pluginId": "navi",
+      "sourceRepo": "bb-plugin-navi",
+      "branch": "navaigate/community-release-1.17.1",
+      "commit": "7c5636fa5443d40749bbf9921f1d0ed11768b656"
+    },
+    {
+      "folder": "plugins/dock",
+      "pluginId": "dock",
+      "sourceRepo": "bb-plugin-dock",
+      "branch": "navaigate/community-release-1.17",
+      "commit": "4096e0fe449e6937d18664d2fd7b3567d80b9edc"
+    },
+    {
+      "folder": "plugins/inline-images",
+      "pluginId": "inline-images",
+      "sourceRepo": "bb-plugin-inline-images",
+      "branch": "navaigate/community-release-1.17.1",
+      "commit": "49a24bde9696575469e04134c120523258d73364"
+    },
+    {
+      "folder": "plugins/agent-flow",
+      "pluginId": "agent-flow",
+      "sourceRepo": "bb-plugin-agent-flow",
+      "branch": "navaigate/community-release-1.17.1",
+      "commit": "48737e830ac96205f6a950e7603305149dd9363b"
     }
   ],
   "vendored": [

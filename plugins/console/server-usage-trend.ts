@@ -4,7 +4,8 @@
 //
 // Reads are cached only: the Account Pooler with refresh:false (it refreshes on
 // its own schedule; we record its observedAt, so a stale reading is never
-// counted twice), Cursor through Home's cached usage call at most every 15 min.
+// counted twice), Cursor through Home's cached usage call at most every 15 min,
+// Gemini from the Antigravity command line's local status while it runs.
 //
 // Storage: one kv row per account, "usage-trend:v1:<id>", holding for each
 // window a fine ring (3-min points, last 48 h) and a coarse ring (15-min
@@ -17,10 +18,13 @@ import { fleetUsageCoverageSchema, usageSourceSchema, allowanceIdFor, canonicalU
 
 type Harness = UsageHarness;
 type CursorReading = { email: string | null; plan: string | null; week: number | null; weekResetsAt: string | null; status: "ok" | "error" } | null;
+type GeminiReading = { email: string | null; plan: string | null; status: "ok" | "error"; windows: UsageReadingWindow[] } | null;
 
 export type TrendDeps = {
   fleetUsage?(): Promise<FleetUsageRead>;
   cursorUsage(): Promise<CursorReading>;
+  /** The Google AI plan read from this machine's Antigravity; null when the machine has none. */
+  geminiUsage?(): Promise<GeminiReading>;
   planLabel(harness: "claude" | "codex", raw: string | null, email: string | null): Promise<string | null>;
   /** Pool account a provider session runs on, or the provider's current account. */
   accountFor(provider: "claude" | "codex", sessionId: string | null): string | null;
@@ -36,6 +40,11 @@ const FINE_KEEP = 48 * HOUR;
 const COARSE_KEEP = 14 * 24 * HOUR;
 const COARSE_STEP = 15 * MIN;
 const CURSOR_EVERY = 15 * MIN;
+// Subscriptions this machine reads by itself, outside the Account Pooler and Fleet: a pool listing never removes them.
+const GEMINI = "gemini";
+const GEMINI_ROW = "gemini:local:gemini";
+const LOCAL_ACCOUNTS: ReadonlySet<string> = new Set(["cursor", GEMINI]);
+const localRow = (row: { key: string; harness: string }) => row.harness === "cursor" || row.key === GEMINI_ROW;
 const TURNS_KEEP = 26 * HOUR;
 
 const usageSchema = z
@@ -272,7 +281,7 @@ export function createUsageTrend(bb: BbPluginApi, deps: TrendDeps) {
     const readings: UsageReading[] = [];
     const primaryHostId = (await Promise.resolve().then(() => bb.sdk.system.config()).catch(() => null))?.primaryHostId ?? "unknown-owner-host";
     if (!list) {
-      for (const accountId of (await bb.storage.kv.get<string[]>("usage-trend:v1:accounts")) ?? []) if (accountId !== "cursor" && !accountId.startsWith("fleet-usage:")) await markUnavailable(accountId);
+      for (const accountId of (await bb.storage.kv.get<string[]>("usage-trend:v1:accounts")) ?? []) if (!LOCAL_ACCOUNTS.has(accountId) && !accountId.startsWith("fleet-usage:")) await markUnavailable(accountId);
     }
     for (const res of list?.resources ?? []) {
       const harness = res.providerId.includes("codex") ? "codex" : res.providerId.includes("claude") ? "claude" : null;
@@ -326,9 +335,18 @@ export function createUsageTrend(bb: BbPluginApi, deps: TrendDeps) {
         await recordCursorMachineRow(c, resetsAt);
       }
     }
+    const g = deps.geminiUsage ? await deps.geminiUsage().catch(() => null) : null;
+    if (g) {
+      ids.push(GEMINI);
+      const ok = g.status === "ok" && g.windows.length > 0;
+      // A reading that failed names no account: the last one read stays.
+      const prior = ok ? null : await load(GEMINI);
+      await record(GEMINI, "other", g.email ?? prior?.email ?? null, g.plan ?? prior?.plan ?? null, ok ? "ok" : "error", ok ? Date.now() : 0, ok ? g.windows : []);
+      await recordGeminiMachineRow(g, ok);
+    }
     // Remember which accounts exist so the card can list them without touching providers.
     const known = new Set(((await bb.storage.kv.get<string[]>("usage-trend:v1:accounts")) ?? []) as string[]);
-    if (list) for (const k of [...known]) if (k !== "cursor" && !k.startsWith("fleet-usage:") && !ids.includes(k)) known.delete(k);
+    if (list) for (const k of [...known]) if (!LOCAL_ACCOUNTS.has(k) && !k.startsWith("fleet-usage:") && !ids.includes(k)) known.delete(k);
     for (const id of ids) known.add(id);
     await bb.storage.kv.set("usage-trend:v1:accounts", [...known]);
   }
@@ -348,7 +366,7 @@ export function createUsageTrend(bb: BbPluginApi, deps: TrendDeps) {
     for (const [key, row] of Object.entries(previous)) {
       if (row.observedAt !== null && now - row.observedAt > ROWS_KEEP) continue;
       if (row.freshness === "unavailable" && row.observedAt === null) continue;
-      if (poolListed && row.machine === self && row.harness !== "cursor" && !local.some((item) => item.linkKey === key)) continue;
+      if (poolListed && row.machine === self && !localRow(row) && !local.some((item) => item.linkKey === key)) continue;
       next[key] = row;
     }
     const touched = new Set<string>();
@@ -375,7 +393,7 @@ export function createUsageTrend(bb: BbPluginApi, deps: TrendDeps) {
       };
     }
     for (const row of Object.values(next)) {
-      if (touched.has(row.key) || row.harness === "cursor") continue;
+      if (touched.has(row.key) || localRow(row)) continue;
       const coverage = fleet.coverage.find((item) => item.machine === row.machine);
       if (row.machine === self || coverage?.state === "unavailable") row.freshness = "unavailable";
       else if (coverage?.state === "stale") row.freshness = "stale";
@@ -401,6 +419,26 @@ export function createUsageTrend(bb: BbPluginApi, deps: TrendDeps) {
       identity: "unknown",
       allowanceId: "cursor",
       windows: ok ? [{ kind: "monthly", label: "This month", model: null, pct: c.week!, resetsAt }] : prior?.windows ?? [],
+    };
+    await bb.storage.kv.set(ROWS, previous);
+  }
+
+  async function recordGeminiMachineRow(g: NonNullable<GeminiReading>, ok: boolean) {
+    const previous = ((await bb.storage.kv.get<Record<string, UsageMachineRow>>(ROWS)) ?? {}) as Record<string, UsageMachineRow>;
+    const self = await localName({ readings: [], coverage: (await bb.storage.kv.get<FleetUsageRead["coverage"]>("usage-trend:v1:fleet-sources")) ?? [] });
+    const prior = previous[GEMINI_ROW];
+    previous[GEMINI_ROW] = {
+      key: GEMINI_ROW,
+      provider: GEMINI,
+      harness: "other",
+      machine: self,
+      label: localPart(g.email) ?? prior?.label ?? null,
+      plan: g.plan ?? prior?.plan ?? null,
+      observedAt: ok ? Date.now() : prior?.observedAt ?? null,
+      freshness: ok ? "fresh" : "unavailable",
+      identity: "unknown",
+      allowanceId: GEMINI,
+      windows: ok ? mainWindows(g.windows) : prior?.windows ?? [],
     };
     await bb.storage.kv.set(ROWS, previous);
   }

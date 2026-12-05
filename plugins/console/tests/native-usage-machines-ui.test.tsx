@@ -6,6 +6,8 @@ import { renderSlot } from "@get-bb/plugin-sdk/testing/app";
 import type { Trend, UsageMachineRow } from "../server-usage-trend";
 import { UsageMachinesCard } from "../src/home-panels";
 import { HomePage } from "../src/home";
+import { setProfileState } from "../src/use-profile";
+import { fixtureProfile } from "./setup-profile";
 import { trendWithMachines, CLAUDE_M1, CLAUDE_M5, CODEX_M5 } from "./fixtures/usage-machines";
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
@@ -117,7 +119,8 @@ describe("Usage across machines on Home", () => {
 describe("Home mounts the card and re-reads after a link", () => {
   it("calls usage_link with the readings and reloads usage_trend once", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    vi.stubGlobal("localStorage", { getItem: () => null, setItem() {}, removeItem() {} });
+    // Home opens on the tab last used: the Usage tab holds this card.
+    vi.stubGlobal("localStorage", { getItem: (n: string) => (n === "nav-skin:home-tab" ? "usage" : null), setItem() {}, removeItem() {} });
     const seen: Record<string, number> = {};
     const links: unknown[] = [];
     const rpc = {
@@ -136,5 +139,36 @@ describe("Home mounts the card and re-reads after a link", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Count once" })); await vi.advanceTimersByTimeAsync(50); });
     expect(links).toEqual([{ keys: [CLAUDE_M5.key, CLAUDE_M1.key], linked: true }]);
     expect(seen.usage_trend).toBe(2);
+  });
+});
+
+describe("Home's tabs follow Setup", () => {
+  const rpc = {
+    home_accounts: () => ({ accounts: [] }),
+    usage_trend: () => trendWithMachines(Date.now()),
+    home_brief: () => ({ headline: null, date: null }),
+    home_agenda: () => ({ configured: true, error: null, reconnect: [], events: [] }),
+    ask_log: () => ({ recent: [], jevDecisions: 0, overrides: 0 }),
+    fleet_board: () => ({ available: false, board: null, error: "offline" }),
+  };
+  const tabNames = () => screen.getAllByRole("tab").map((t) => t.textContent);
+
+  it("has no BB Health tab while BB Health is unticked (the community default), and opens on Usage", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem() {}, removeItem() {} });
+    setProfileState({ profile: { ...fixtureProfile(), edition: "community", features: { preset: "pro", picks: {} } }, source: "file", errors: [], path: "fixture", stamp: "community" });
+    renderSlot({ component: HomePage }, {}, { rpc: rpc as never });
+    await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+    expect(tabNames()).not.toContain("BB Health");
+    expect(screen.getByRole("tab", { selected: true }).textContent).toBe("Usage");
+  });
+
+  it("puts BB Health first once it is ticked", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem() {}, removeItem() {} });
+    setProfileState({ profile: { ...fixtureProfile(), edition: "community", features: { preset: "pro", picks: { "EXTRA-AP": true } } }, source: "file", errors: [], path: "fixture", stamp: "health" });
+    renderSlot({ component: HomePage }, {}, { rpc: { ...rpc, oura_home: () => ({ status: "setup", checkedAt: null, days: [], message: null }), apple_health_home: () => null, navfit_source: () => ({ mode: "local", state: "local", asOf: null, line: null }) } as never });
+    await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+    expect(tabNames()[0]).toBe("BB Health");
   });
 });

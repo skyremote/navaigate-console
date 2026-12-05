@@ -287,9 +287,9 @@ describe("what a save says", () => {
 });
 
 describe("Think less is off by default", () => {
-  it("leaves bb's effort picker as it is", async () => {
+  it("starts bb's effort picker at High, never at a remembered level the local model refuses", async () => {
     mount();
     await waitFor(() => expect(line()?.textContent).toContain("2 skills"));
-    expect(screen.getByTestId("embedded-composer").dataset.reasoning).toBe("");
+    expect(screen.getByTestId("embedded-composer").dataset.reasoning).toBe("high");
   });
 });

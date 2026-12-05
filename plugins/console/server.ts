@@ -27,6 +27,7 @@ import { defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
 import { createTodoEngine, todoItemSchema, TODO_STATUSES } from "./server-todo";
 import { createVoice } from "./server-voice";
+import { BB_HEALTH_FEATURE, navfitContract, registerNavfit } from "./server-navfit";
 import { agendaSchema, createHome, homeAccountSchema } from "./server-home";
 import { createMoney, moneySchema } from "./server-money";
 import { createInbox, inboxSchema } from "./server-inbox";
@@ -54,6 +55,7 @@ import { createTeleport, teleportLinkSchema, teleportMoveInput, teleportMoveOutp
 import { createFleetUsageBridge } from "./server-usage-fleet";
 import { createUsageLinkAction, createUsageLinks } from "./server-usage-links";
 import { createUsageTrend, threadAccountsSchema, trendSchema } from "./server-usage-trend";
+import { createGeminiUsage, GEMINI_USAGE_FEATURE } from "./server-gemini-usage";
 import { createSessionProfiles, refuseLocalCopy, refuseLocalMove, sessionProfileConfigOutput, sessionProfilesInput, sessionProfilesOutput } from "./server-session-profile";
 import { LOCAL_CLAUDE_FEATURE } from "./src/session-profile";
 import { createLocalModels, createSkillCount, homeFromEnv, localModelActionOutput, localModelInput, localModelStateOutput, localModelToolsOutput, localModelsRemoteOutput, localSkillsCountOutput } from "./server-local-models";
@@ -251,6 +253,7 @@ export const rpcContract = defineRpcContract({
       agents: z.array(z.object({ name: z.string(), description: z.string(), model: z.string().nullable(), color: z.string().nullable(), group: z.string().nullable(), file: z.string() })),
     }),
   },
+  ...navfitContract,
   home_accounts: { input: z.null(), output: z.object({ accounts: z.array(homeAccountSchema) }) },
   home_money: { input: z.null(), output: moneySchema },
   home_agenda: { input: z.null(), output: agendaSchema },
@@ -373,6 +376,9 @@ export default async function plugin(bb: BbPluginApi) {
   const todo = createTodoEngine(bb);
   const voice = createVoice(bb);
   const home = createHome(bb, voice.settings as unknown as { get(): Promise<Record<string, unknown>> });
+  // NavFit (BB Health): local or nas mode, its stores, routes, timers, commands and the card's RPC handlers.
+  // Off by default (a Setup tick, read at load): then only the card's RPC names, which say it is switched off.
+  const navfit = registerNavfit(bb, { on: () => serverFeatureOn(BB_HEALTH_FEATURE) });
   const inbox = createInbox(bb);
   const inboxPage = createInboxPage(bb, home.composioKey);
   const ask = createAsk(bb);
@@ -545,13 +551,16 @@ export default async function plugin(bb: BbPluginApi) {
   });
 
   // Usage trend for the hover card: every account's windows every 3 minutes
-  // (local cached plans, native owner reads, Cursor at most every 15 minutes) and the chats behind them.
+  // (local cached plans, native owner reads, Cursor at most every 15 minutes, Gemini while Antigravity runs) and the chats behind them.
   const usageLinkAction = createUsageLinkAction({ links: usageLinks, rows: () => trend.machineRows(), changed: async () => { attentionIntegrations.forgetUsage(); await trend.sample(); } });
+  const geminiUsage = createGeminiUsage();
   const trend = createUsageTrend(bb, {
     fleetUsage: createFleetUsageBridge(bb, { localOwner: async () => (await fleet.board()).board?.serverId ?? null, selfMachine: () => thisMachine(loadProfile().profile, os.hostname())?.id ?? null, identityFor: (key) => attentionIntegrations.identityFor(key) }),
     identityFor: (key) => attentionIntegrations.identityFor(key),
     localMachine: async () => (await fleet.board().catch(() => null))?.board?.serverKey ?? thisMachine(loadProfile().profile, os.hostname())?.id ?? null,
     cursorUsage: () => home.cursorUsage(),
+    // The Google AI plan from Antigravity's own local status, while its Setup tick is on.
+    geminiUsage: () => (serverFeatureOn(GEMINI_USAGE_FEATURE) ? geminiUsage.read() : Promise.resolve(null)),
     planLabel: (harness, raw, email) => home.planLabel(harness, raw, email),
     accountFor: (provider, sessionId) => {
       const r = poolAccount(provider, sessionId);
@@ -592,7 +601,7 @@ export default async function plugin(bb: BbPluginApi) {
     description:
       `Manage ${owner()}'s to-do list in NavAIgate Workspace (stored in bb Tasks). action=add with items[] records each as a task linked to this chat; action=list shows open items for this chat; action=done marks keys (e.g. NAV-4) done.`,
     instructions:
-      `When ${owner()} lists things that need doing ("we've got X, Y and Z to do", "add that to the list", "remind me to…"), call workspace_todo with action=add and one short imperative item per thing. Do not mark items done unless he says so. Mention the keys you created.`,
+      `When ${owner()} lists things that need doing ("we've got X, Y and Z to do", "add that to the list", "remind me to…"), call workspace_todo with action=add and one short imperative item per thing. Do not mark items done unless they say so. Mention the keys you created.`,
     presentation: { label: { pending: "Updating the to-do list", completed: "Updated the to-do list" } },
     parameters: z.object({
       action: z.enum(["add", "list", "done"]),
@@ -724,6 +733,7 @@ export default async function plugin(bb: BbPluginApi) {
       return res;
     },
     agents_list: () => ({ agents: listAgents() }),
+    ...navfit.handlers,
     home_accounts: async () => ({ accounts: await home.accounts() }),
     home_money: () => money.money(),
     home_agenda: () => home.agenda(),

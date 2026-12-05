@@ -33,6 +33,7 @@ import { CalendarPage } from "./src/calendar";
 import { DashboardPage } from "./src/dashboard";
 import { M1HeaderButton, M1Panel } from "./src/m1";
 import { HomePage } from "./src/home";
+import { clearSnaps } from "./src/snapshot";
 import { NewThreadHero } from "./src/new-thread-hero";
 import { RowProfileItem, useRowProfileData } from "./src/session-profile-marks";
 import { InboxPage } from "./src/inbox-page";
@@ -176,7 +177,8 @@ export default definePluginApp((app) => {
     title: "Home",
     icon: "Home",
     path: "home",
-    component: pageGate("EXTRA-N", () => <Boundary label="Home"><HomePage /></Boundary>),
+    // If Home fails to draw, forget the saved figures: an answer saved in an older shape can then break it once at most.
+    component: pageGate("EXTRA-N", () => <Boundary label="Home" onFailure={clearSnaps}><HomePage /></Boundary>),
   });
   // Calendar: month view of both Google Calendars, day panel, ask box, booking links.
   if (at("EXTRA-J")) app.slots.navPanel({

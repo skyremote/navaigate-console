@@ -92,8 +92,12 @@ const pct = (p: number) => `${Math.round(p)}%`;
 const tone = (p: number) => (p >= 90 ? ROSE : p >= 75 ? "var(--warning-text)" : INK);
 const harnessName = (h: TrendAccount["harness"]) => (h === "claude" ? "Claude" : h === "codex" ? "ChatGPT" : h === "cursor" ? "Cursor" : "Other");
 
+/** The Google AI plan is read on this machine under the id "gemini"; its harness is "other". */
+const isGemini = (a: TrendAccount) => a.id === "gemini";
+
 export function tabLabel(a: TrendAccount, all: TrendAccount[]): string {
   if (a.source?.kind === "owner") return a.source.label;
+  if (isGemini(a)) return "Gemini";
   const name = harnessName(a.harness);
   if (all.filter((x) => x.harness === a.harness).length < 2) return name;
   const local = (a.email ?? "").split("@")[0];
@@ -338,7 +342,7 @@ export function Panel({ a, now, isThisChat, sampledFrom }: { a: TrendAccount; no
       )}
 
       <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground">
-        <span className="truncate">{a.source?.kind === "owner" ? a.source.label : a.email ?? harnessName(a.harness)}</span>
+        <span className="truncate">{a.source?.kind === "owner" ? a.source.label : a.email ?? (isGemini(a) ? "Gemini" : harnessName(a.harness))}</span>
         {a.plan && (
           <Badge variant="secondary" className="shrink-0 rounded px-1.5 py-0 text-[11px] font-medium">
             {a.plan}
@@ -453,7 +457,7 @@ export function Panel({ a, now, isThisChat, sampledFrom }: { a: TrendAccount; no
       </section>
 
       <div className="border-t border-border pt-2 text-[11px] leading-snug text-muted-foreground">
-        {a.observedAt ? `Read ${dur(now - a.observedAt)} ago from ${a.source?.kind === "owner" ? `${a.source.machines.map(machineName).join(" / ")} owner usage` : a.harness === "cursor" ? "Cursor's usage page" : a.source?.machines.length ? `the Account Pooler and ${a.source.machines.map(machineName).join(" / ")} owner usage` : "the Account Pooler"}` : "No reading yet"}
+        {a.observedAt ? `Read ${dur(now - a.observedAt)} ago from ${a.source?.kind === "owner" ? `${a.source.machines.map(machineName).join(" / ")} owner usage` : a.harness === "cursor" ? "Cursor's usage page" : isGemini(a) ? "Antigravity on this machine" : a.source?.machines.length ? `the Account Pooler and ${a.source.machines.map(machineName).join(" / ")} owner usage` : "the Account Pooler"}` : "No reading yet"}
         {a.source?.kind === "owner" ? ` · ${a.source.identity === "token-verified" ? "verified subscription" : a.source.identity === "confirmed" ? "same subscription, confirmed by you" : "separate owner account"}${unavailable ? ` · ${a.source.freshness === "stale" ? "reading is out of date" : "owner unavailable"}; history kept` : ""}.` : sampledFrom ? `, sampled every ${a.harness === "cursor" ? "15" : "3"} min since ${dayClock(sampledFrom)}.` : "."} {!unavailable && "Forecasts are straight-line estimates"}
         {a.source?.kind === "pool" && a.source.machines.length > 0 && <span className="block">{a.source.identity === "confirmed" ? "Same subscription, confirmed by you" : "Verified shared subscription"} · {a.source.machines.map(machineName).join(" / ")} owner readings included.</span>}
       </div>

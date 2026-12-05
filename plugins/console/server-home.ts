@@ -297,7 +297,7 @@ export function createHome(bb: BbPluginApi, settings: Settings) {
   }
 
   // ---------- Daily brief (read the latest, run on demand) ----------
-  // Never read the NAS synchronously: from a hotel one read over Tailscale takes minutes and
+  // Never read the NAS synchronously: from a hotel one read over a VPN takes minutes and
   // would freeze every call into this plugin. At home read it directly; away, through the always-on Mac.
   const briefSetup = () => {
     const prof = loadProfile().profile;

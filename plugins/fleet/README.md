@@ -2,6 +2,15 @@
 
 One board for every Mac running bb. The machines, their order and their roles come from the profile (`profile/README.md`); with the community defaults the board shows just this Mac and every remote feature stays inert until a second machine and a brain are configured. Any machine can ask another a question, push a message or a long text into one of its threads, and read the answer back.
 
+Part of [NavAIgate Console](https://github.com/skyremote/navaigate-console) by [NavAIgate](https://navaigate.dev). Install, set-up and licence details are in the repository's main README.
+
+## Install and set up
+
+1. Install Fleet on every Mac that runs bb (bb 0.46 or later), from the Console release or from this folder with `bb plugin install .`. On one Mac it works straight away and shows just that Mac.
+2. List your Macs in the Console profile (the Console's setup screen writes it; see `profile/README.md`): an id, a label and a role for each, plus the hostnames that identify it. Optional: an SSH alias for a direct route to the always-on Mac, a network share path (`paths.nas`) and its host (`plugins.fleet.nasHost`) for the NAS check.
+3. Give every Mac the same brain database: the token in `~/.config/navaigate/brain.env`, and the address there, in the profile (`brain.url`) or in Fleet's **Brain database address** setting. See "Connecting Fleet to your own brain" below.
+4. Switch on **Join the fleet** (`joinFleet`) on each Mac. Until then that Mac publishes nothing and accepts no work.
+
 - **Board:** left rail, "Fleet". A column per machine: independent owner status, declared capabilities, observed CPU/RAM and live/recent threads. An enrolled execution host is shown separately from its independently owned bb; an absent/stale owner observation does not mean the physical Mac is off.
 - **CLI:**
   - `bb fleet status [--json]`: machines and their threads.
@@ -12,9 +21,9 @@ One board for every Mac running bb. The machines, their order and their roles co
   - `bb fleet result <command-id> [--wait] [--timeout 20m]`: the answer of the thread a `bb fleet start` created, including threads started before the upgrade (within the last 7 days).
   - `start` and `ask` accept `--provider <id> --model <id> --reasoning-level <id> --service-tier <id>`, `--workload <id>` (`general`, or a workload id from the profile), `--nas`, `--unattended` and repeatable `--require-capability <name>`. A model/reasoning/tier requires its provider. Put `--` before prompt text containing flags.
   - Add `--json` for data. Waits default to 20 minutes and stop at 60 (bb gives a plugin command 65 minutes). Exit codes: 0 done, 1 error, 2 timed out.
-- **How machines talk:** each bb publishes a snapshot to the brain's Turso database (`fleet_servers`) every 30s and polls every 10s for work (`fleet_commands`) and messages (`fleet_messages`). Commands persist the complete selection in `fleet_command_options`; controls use `fleet_message_controls`. Credentials come from the brain's own env file (by default `~/.config/navaigate/brain.env`; see the brain self-host kit) and stay server-side. When the broker is unavailable, the existing authenticated SSH alias of the profile's always-on machine (`sshAlias`) can carry bounded JSON RPC on stdin to that machine's own bb, including snapshots, new jobs, mirror events and controls. This creates no credentials, services or network configuration. A restricted machine requires a separately verified owner transport; account/server visibility alone does not provide one.
+- **How machines talk:** each bb publishes a snapshot to the brain database, a libSQL server (`fleet_servers`; Turso cloud is retired, and the old `fleet/turso.ts` name is kept for stable imports) every 30s and polls every 10s for work (`fleet_commands`) and messages (`fleet_messages`). Commands persist the complete selection in `fleet_command_options`; controls use `fleet_message_controls`. Credentials come from the brain's own env file (by default `~/.config/navaigate/brain.env`; see the brain self-host kit) and stay server-side. When the broker is unavailable, the existing authenticated SSH alias of the profile's always-on machine (`sshAlias`) can carry bounded JSON RPC on stdin to that machine's own bb, including snapshots, new jobs, mirror events and controls. This creates no credentials, services or network configuration. A restricted machine requires a separately verified owner transport; account/server visibility alone does not provide one.
 - **Local shortcut:** when the target is this bb (or the thread lives in this bb), `ask`, `tell` and `output` use the local `bb thread` commands directly, with no brain round trip.
-- **Per-machine settings** (Settings > Plugins > Fleet, or `bb plugin config fleet set <key> <value>`): `joinFleet` (off by default), `machineKey`, `machineLabel`, `capabilities`, `defaultProject`, `hostAliases`, `mirrorEnvironment`.
+- **Per-machine settings** (Settings > Plugins > Fleet, or `bb plugin config fleet set <key> <value>`): `joinFleet` (off by default), `machineKey`, `machineLabel`, `capabilities`, `defaultProject`, `hostAliases`, `brainUrls`, `mirrorEnvironment`, `projectWorkloads`, `updateTestMachine`, `updatePinnedVersion`. None of them holds a machine name, address or network by default: machine names and roles come from your profile, and the brain address from the setting, the profile or `brain.env`.
 - **Mirror:** a chat on another Mac opens as a hidden local copy drawn by bb's own chat view. With the control relay wired, replies, steering and interrupts use durable identities and owner receipts. The skin calls `mirror_open({machine, threadId, localProjectId?}) -> {localThreadId}`. Explicit local placement uses an existing ready checkout in that project, and cannot reuse a sibling project's copy. See "Mirror" below.
 
 Work started on another machine runs in that machine's own bb, so it keeps going when this laptop sleeps.
@@ -40,14 +49,18 @@ The `work_start` result is `{outcome: "started"|"sent", threadId, url, commandId
 
 ## Connecting Fleet to your own brain
 
-Fleet needs two Macs and a brain both can reach over HTTPS. With the brain self-host kit, put the database behind its HTTPS address (the kit's Caddyfile does this) and write `~/.config/navaigate/brain.env` on each Mac:
+Fleet needs two Macs and a brain database (a libSQL server: self-hosted sqld, or Turso) both can reach. With the brain self-host kit, put the database behind its HTTPS address (the kit's Caddyfile does this) and write `~/.config/navaigate/brain.env` on each Mac:
 
 ```sh
-TURSO_DATABASE_URL=https://db.example.com
-TURSO_AUTH_TOKEN=<the kit's read-write token, keys/rw.jwt>
+# Comma-separated routes, tried in order (the last one that worked is tried first next time),
+# for example an https:// address on the home network or VPN first, then the public HTTPS one.
+BRAIN_DATABASE_URLS=https://db.example.com
+BRAIN_AUTH_TOKEN=<the kit's read-write token, keys/rw.jwt>
 ```
 
-Fleet refuses plain `http://` addresses, so a database that only listens on `127.0.0.1` works for one Mac's scripts but not for Fleet. Keep the file readable only by you (`chmod 600`); it is never committed and the Console profile never holds the token.
+The addresses can also be set without editing the file: Fleet's own setting **Brain database address** (`brainUrls`) wins, then `brain.url` in the Console profile, then `BRAIN_DATABASE_URLS` in the file. The token is only ever read from the file. A route that is down is skipped after a short wait and the next one is tried. A read moves on after any failure. A write (sending work, claiming a job, recording a result) moves on only when it certainly never reached the database, for example when the connection was refused. If a write may have arrived but its answer was lost (a dropped connection or a 5xx), Fleet does not send it again on another route, because that could apply it twice. It reads the row back instead, and a claim it cannot confirm is settled later as failed or unknown so that it is never run twice. The token travels with every request, so every address must use `https://` (or `libsql://`, which is read as `https://`). Plain `http://` is only accepted for this Mac's loopback address (`localhost`, `127.x.x.x`, `::1`). A VPN name or address (for example a `.ts.net` name or one from `100.64.x.x` to `100.127.x.x`) is refused over plain `http://`: the same address range is used by some mobile and hotspot networks, so the name or number does not prove the link is encrypted. Put the database behind `https://` on its VPN name (the VPN can usually issue a certificate for it) or a public HTTPS address. Any refused address is reported with a warning in bb's log. If you upgrade with a plain `http://` VPN address in `brainUrls`, the profile or `brain.env`, change it to `https://`.
+
+Fleet reads `BRAIN_DATABASE_URLS` and `BRAIN_AUTH_TOKEN`; the old `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` names are still read as a fallback only. A database that only listens on `127.0.0.1` works for one Mac's scripts but not for Fleet, which needs an address both Macs can reach. Keep the file readable only by you (`chmod 600`); it is never committed and the Console profile never holds the token.
 
 ## Schema
 
@@ -148,7 +161,7 @@ Threads started through sealed broker commands, and threads receiving native con
 
 Confidentiality holds against broker readers, not broker writers: a writer could replace a peer's published key. The existing shared-broker writer trust is unchanged; associated data alone is not sender authentication. No new credential or key installation is performed. The private marker is owner-local; resetting that plugin storage removes it, so later legacy messaging must not be treated as preserving the prior privacy classification.
 
-A failed broker read is a transport error, not proof that a Mac is off. This release does not change Turso credentials or billing, enable SSH, or add a relay service. Direct calls to the always-on machine use only the pre-existing SSH alias. A restricted machine needs its existing authenticated broker restored or a separately authorised transport.
+A failed broker read is a transport error, not proof that a Mac is off. This release does not change brain credentials or billing, enable SSH, or add a relay service. Direct calls to the always-on machine use only the pre-existing SSH alias. A restricted machine needs its existing authenticated broker restored or a separately authorised transport.
 
 ## Fleet management (0.3)
 

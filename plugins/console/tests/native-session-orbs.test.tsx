@@ -191,6 +191,25 @@ describe("a Local chat's own title", () => {
   });
 });
 
+describe("a Local chat's thinking level on Claude Code", () => {
+  // 26 Nov 2026: the project remembered Max from a Claude chat, the Local chat sent it, and Qwen's
+  // template refused the whole request ("Unexpected reasoning effort max").
+  it("sends a level the local model refuses as High, marked explicit so bb keeps it", () => {
+    for (const level of ["max", "ultracode"] as const) {
+      const sent = localClaudeRequest(request({ reasoningLevel: level, executionInputSources: { providerId: "explicit" } }), "ollama/qwen", "full");
+      expect(sent.reasoningLevel).toBe("high");
+      expect(sent.executionInputSources.reasoningLevel).toBe("explicit");
+    }
+  });
+  it("leaves Low, Medium, High and Extra High as the box gave them, with no source added", () => {
+    for (const level of ["low", "medium", "high", "xhigh"] as const) {
+      const sent = localClaudeRequest(request({ reasoningLevel: level, executionInputSources: { providerId: "explicit" } }), "ollama/qwen", "full");
+      expect(sent.reasoningLevel).toBe(level);
+      expect(sent.executionInputSources.reasoningLevel).toBeUndefined();
+    }
+  });
+});
+
 describe("a Local chat's permission mode on Claude Code", () => {
   // Auto ("Approve for me") checks each action with the chat's own local model, 60 s at a time:
   // one small file write took 16 minutes. The box is seeded with the profile's mode, and bb marks a

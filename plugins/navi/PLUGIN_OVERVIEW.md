@@ -1,0 +1,1 @@
+Browse Navi meetings in the bb rail, drag a meeting or the live call into any thread, and give agents read-only tools to search and read your calls. Needs the free, open-source Navi app (github.com/GoodLadTom/navi).

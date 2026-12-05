@@ -1,7 +1,7 @@
 // Inbox card on Home: emails from the last 7 days that need a reply, across
 // the owner's Gmail accounts, triaged by Jev on the server. "Hand to agent" starts a
-// real bb chat that drafts a reply as the emailer agent. Drafts only, never sends.
-import { useCallback, useEffect, useMemo, useState } from "react";
+// real bb chat that drafts a reply (with your own email agent or skill, if you have one). Drafts only, never sends.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fullAccess, useWorkProject } from "./spawn";
 import { experimental_useSidebarThreads as useSidebarThreads, useBbNavigate, useRpc, useSdk } from "@get-bb/plugin-sdk/app";
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import type { rpcContract } from "../server";
 import type { Inbox } from "../server-inbox";
 import { BrandIcon } from "./brand-icons";
 import { rpcFlight } from "./rpc-flight";
+import { useSavedState } from "./snapshot";
 import { caps, tnum } from "./shared";
 import { useVisiblePoll } from "./visible-poll";
 import { owner } from "./words";
@@ -33,8 +34,8 @@ function when(iso: string): string {
 /** The emailer prompt behind "Hand to agent": draft only, never send. Shared with the Inbox page. */
 export function replyPrompt(m: { account: string; from: string; subject: string; id: string; threadId: string; venture?: string | null }): string {
   return [
-    "Act as the emailer agent: read ~/.claude/agents/emailer.md first and follow its instructions.",
-    `Then use the daniel-voice skill and draft a reply in ${owner()}'s voice to this email:`,
+    "If you have an email agent or an email-writing skill, use it and follow its instructions.",
+    `Then draft a reply in ${owner()}'s voice (use a writing-voice skill if one is installed) to this email:`,
     "",
     `- Account (reply from this mailbox): ${m.account}`,
     `- From: ${m.from}`,
@@ -56,14 +57,18 @@ export function InboxCard() {
   const nav = useBbNavigate();
   const { projects } = useSidebarThreads();
   const project = useWorkProject();
-  const [inbox, setInbox] = useState<Inbox | null>(null);
+  const [inbox, setInbox] = useSavedState<Inbox>("home_inbox");
   const [busy, setBusy] = useState<string | null>(null);
 
-  const load = useCallback((fresh = false) => {
-    rpcFlight().call("home_inbox", () => rpc.call("home_inbox"), { fresh }).then((v) => setInbox(v as Inbox), () => {});
+  const alive = useRef(true);
+  const load = useCallback((fresh = false, ttlMs?: number) => {
+    rpcFlight().call("home_inbox", () => rpc.call("home_inbox"), { fresh, ttlMs, ...(ttlMs === 0 ? { maxStaleMs: 0 } : {}) }).then((v) => { if (alive.current) setInbox(v as Inbox); }, () => {});
   }, [rpc]);
   useEffect(() => {
-    load();
+    alive.current = true;
+    // Remount with a result in memory: refresh now instead of waiting out the flight TTL.
+    load(false, rpcFlight().peek("home_inbox") !== undefined ? 0 : undefined);
+    return () => { alive.current = false; };
   }, [load]);
   useVisiblePoll(() => load(), 5 * 60_000);
 

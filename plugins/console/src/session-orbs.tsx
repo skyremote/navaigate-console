@@ -38,6 +38,7 @@ import { Segmented, prefersReducedMotion } from "./home-kit";
 import { ORB_CENTRE_Y, ORB_RADIUS, mountOrb, toRgb, lightness, type OrbHandle, type Rgb } from "./usage-orb-engine";
 import { useReducedMotion } from "./usage-orbs";
 import { usePassedProbes } from "./core-probes";
+import { LocalThinkingMenu } from "./local-thinking";
 import { isFeatureEnabled } from "./features-enabled";
 import { useProfile, useProfileState } from "./use-profile";
 import { LOCAL_START_MODE_LABEL, consoleSection, type LocalStartMode } from "../lib/profile-console";
@@ -56,6 +57,7 @@ import {
   isLocalMark,
   localChatTitle,
   type ToolCheck,
+  LOCAL_LEVEL,
   localClaudeRequest,
   markForLocalClaude,
   isLocalModel,
@@ -1041,6 +1043,7 @@ export function SessionComposer({ choice, local, unlockedList = NO_UNLOCKED, too
       data-harness={isLocal ? harness : "claude"}
       className="w-full text-left"
     >
+      {onClaudeHarness ? <LocalThinkingMenu /> : null}
       <NewThreadComposer
         key={isLocal ? `${harness}${onClaudeHarness && thinkLess ? "-low" : ""}` : "lean"}
         draftKey={DRAFT_KEY}
@@ -1049,8 +1052,9 @@ export function SessionComposer({ choice, local, unlockedList = NO_UNLOCKED, too
         defaultModel={isLocal && !onClaudeHarness ? model?.id : undefined}
         // Only a Local chat on Claude Code: its picker shows the mode it will run in, never auto.
         {...(onClaudeHarness ? { defaultPermissionMode: startMode } : {})}
-        // "Think less" in the Local loadout: bb's own effort picker starts at low, shown and changeable there (never an override).
-        {...(onClaudeHarness && thinkLess ? { defaultReasoningLevel: "low" } : {})}
+        // bb's own effort picker starts at High, never at the project's remembered level: that can be Max, which a
+        // local model refuses. "Think less" in the Local loadout starts it at low. Shown and changeable there.
+        {...(onClaudeHarness ? { defaultReasoningLevel: thinkLess ? ("low" as const) : LOCAL_LEVEL } : {})}
         placeholder={
           isLocal
             ? `Ask ${model?.name ?? "the local model"}, on this Mac${onClaudeHarness ? ", in Claude Code" : ""}`
