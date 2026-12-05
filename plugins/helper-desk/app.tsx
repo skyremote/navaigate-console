@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactElement, type RefOb
 import {
   definePluginApp,
   experimental_usePluginId,
-  useBbContext,
+  experimental_Icon as Icon,
   useBbNavigate,
   useComposer,
   useRealtime,
@@ -45,24 +45,11 @@ import {
 } from "./hubmodel";
 import type { RailOverview } from "./railmodel";
 import "./desk.css";
-import { CoachBot } from "./coach/CoachBot";
-import { useCoachState, type LeadMode } from "./coachstate";
-import { CoachCompanion } from "./companion";
 import { TeamTab } from "./teamtab";
-import { Mascot, PALETTE, colourForId, mascotStateFor } from "./mascots";
-import { N_ID } from "./mascots3d/catalog";
-import { MascotChooser, MascotTrigger, MascotsTabLink, useMascotMenu } from "./mascotpicker";
-import { coachColourStyle, useMascotChoice } from "./mascotchoice";
-import { MascotsTab } from "./mascotstab";
-import { useMascotGate, useMascotsOff } from "./mascotgate";
-import { useIsCompactViewport } from "./components/ui/hooks/use-compact-viewport";
-
-export { PALETTE };
-const colourOf = (i: number) => PALETTE[i % PALETTE.length];
 
 // ---------- Shared per-thread UI state (module level, survives tab switches) ----------
 
-type Tab = "live" | "history" | "team" | "mascots";
+type Tab = "live" | "history" | "team";
 const autoOpened = new Map<string, string>(); // threadId -> batch key the panel auto-opened for
 const userOpened = new Set<string>(); // the user opened the panel themselves
 const interacted = new Set<string>(); // the user touched the panel since it auto-opened
@@ -180,97 +167,6 @@ function useOnScreen(ref: RefObject<HTMLElement | null>) {
   return inView && docVisible;
 }
 
-// ---------- Original pixel character: a little navigator bot ----------
-// 12 x 11 grid: dome body, dark visor with two eyes, antenna light, stubby feet.
-type BotMode = "run" | "fresh" | "still" | "slump" | "idle";
-const BODY = [
-  "............",
-  "......a.....",
-  "...######...",
-  "..########..",
-  ".##vvvvvv##.",
-  "##vvvvvvvv##",
-  "##vvvvvvvv##",
-  ".##########.",
-  "..########..",
-];
-const FEET = {
-  a: [[2, 9], [3, 9], [8, 9], [9, 9], [1, 10], [2, 10], [3, 10], [8, 10], [9, 10], [10, 10]],
-  b: [[1, 9], [2, 9], [3, 9], [8, 9], [9, 9], [8, 10], [9, 10], [10, 10]],
-  c: [[2, 9], [3, 9], [1, 10], [2, 10], [3, 10], [8, 9], [9, 9], [10, 9]],
-} as const;
-
-function cellsFor(rows: string[], map: Record<string, string>) {
-  const out: ReactElement[] = [];
-  rows.forEach((row, y) =>
-    [...row].forEach((c, x) => {
-      const fill = map[c];
-      if (fill) out.push(<rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} fill={fill} />);
-    }),
-  );
-  return out;
-}
-
-export function Bot({ colour, mode, index = 0, size = 34, label }: { colour: string; mode: BotMode; index?: number; size?: number; label?: string }) {
-  const slump = mode === "slump";
-  const body = slump ? "#9aa0a8" : colour;
-  const style = {
-    ["--hd-c" as string]: colour,
-    ["--hd-d1" as string]: `${-((index * 0.23) % 0.9).toFixed(2)}s`,
-    ["--hd-d2" as string]: `${-((index * 1.37) % 5).toFixed(2)}s`,
-    ["--hd-d3" as string]: `${-((index * 0.53) % 1.4).toFixed(2)}s`,
-  };
-  const feet = (k: keyof typeof FEET, cls: string) => (
-    <g className={cls} fill={body} opacity={0.8}>
-      {FEET[k].map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} />)}
-    </g>
-  );
-  return (
-    <span className={`hd-botwrap hd-mode-${mode}`} style={style} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      {mode === "fresh" && (
-        <svg className="hd-tick" viewBox="0 0 7 6" width="12" height="10" shapeRendering="crispEdges" aria-hidden="true">
-          {[[6, 0], [5, 1], [4, 2], [0, 2], [1, 3], [3, 3], [2, 4]].map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} fill="#1f9d55" />)}
-        </svg>
-      )}
-      <svg className="hd-bot" viewBox="0 0 12 11" width={size} height={Math.round((size * 11) / 12)} shapeRendering="crispEdges">
-        <g className="hd-body">
-          <g className="hd-ant">
-            <rect x={5} y={0} width={2.02} height={1.02} fill={slump ? "#b8bcc2" : colour} />
-          </g>
-          {cellsFor(BODY, { a: body, "#": body, v: "#1d2433" })}
-          {slump ? (
-            <g fill="#c9ced6">
-              {[3, 4, 5, 6, 7, 8].map((x) => <rect key={x} x={x} y={6} width={1.02} height={0.6} />)}
-            </g>
-          ) : (
-            <g className="hd-eyes" fill="#ffffff">
-              <rect x={4} y={5} width={1.02} height={2.02} />
-              <rect x={7} y={5} width={1.02} height={2.02} />
-            </g>
-          )}
-        </g>
-        {feet("a", "hd-feet hd-fa")}
-        {!slump && feet("b", "hd-feet hd-fb")}
-        {!slump && feet("c", "hd-feet hd-fc")}
-      </svg>
-    </span>
-  );
-}
-
-// ---------- Lead character: the coach (cloud body, round eyes) ----------
-// The platform's own coach (bloub engine, MIT, vendored in ./coach). Working thinks, waiting idles and
-// looks round, needs-you shows the badge, and the moment a turn finishes it winks. Only `live` faces
-// animate (the lead card and the companion); the small ones in headers and history are still frames.
-export function LeadBot({ mode, size = 46, live = false }: { mode: LeadMode; size?: number; live?: boolean }) {
-  const state = useCoachState(mode, live);
-  const choice = useMascotChoice();
-  return (
-    <span className="hd-botwrap hd-lead hd-coach" style={coachColourStyle(choice.colour)} aria-hidden="true">
-      <CoachBot size={size} state={state} paused={!live} shape={choice.shape ?? undefined} />
-    </span>
-  );
-}
-
 const LEAD_STATE_LABEL: Record<DeskLead["state"], string> = { working: "Working", waiting: "Waiting for you", "needs-you": "Needs you" };
 
 /** "Switched model · GPT-6.1 Sol → Opus 5.5 · Today 14:32", with a note when it moved to a new session. */
@@ -296,14 +192,9 @@ function SwitchMarker({ change, now }: { change: ModelSwitch; now: number }) {
   );
 }
 
-function LeadCard({ lead, threadId, change }: { lead: DeskLead; threadId: string; change?: ModelSwitch }) {
-  const [picking, togglePicking] = useMascotMenu();
-  const name = `${lead.label} · ${lead.model}`;
+function LeadCard({ lead, change }: { lead: DeskLead; change?: ModelSwitch }) {
   return (
     <article className={"hd-leadcard hd-lead-" + lead.state} aria-label={`${lead.label}, ${LEAD_STATE_LABEL[lead.state]}`}>
-      <MascotTrigger name={name} open={picking} onToggle={togglePicking}>
-        <Mascot seed={threadId} colour={colourForId(threadId)} state={mascotStateFor(lead.state)} size={48} automatic={N_ID} />
-      </MascotTrigger>
       <div className="hd-card-body">
         <div className="hd-card-top">
           <strong className="hd-name">{lead.label} · {lead.model}</strong>
@@ -318,7 +209,6 @@ function LeadCard({ lead, threadId, change }: { lead: DeskLead; threadId: string
             Switched model · {switchText(change, Date.now())}
           </div>
         )}
-        {picking && <MascotChooser seed={threadId} name={name} />}
       </div>
       <div className="hd-lead-stats">
         {lead.contextUsed !== null && (
@@ -344,7 +234,7 @@ function AgentTree<T extends TreeAgent>({ agents, render, pulse }: { agents: T[]
     const kids = depth < 4 ? agents.filter((c) => c.parentId === a.id && c.id !== a.id) : [];
     const p = pulse?.(a) ?? null;
     return (
-      <div className="hd-branch" key={a.id} style={{ ["--hd-c" as string]: colourOf(a.colour), ["--hd-pd" as string]: `${-((a.colour * 0.7) % 2.4).toFixed(2)}s` }}>
+      <div className="hd-branch" key={a.id} style={{ ["--hd-pd" as string]: `${-((a.colour * 0.7) % 2.4).toFixed(2)}s` }}>
         <div className="hd-row">
           <span className="hd-elbow" aria-hidden="true" />
           {p === "launch" && <span className="hd-pulse hd-pulse-launch" aria-hidden="true" />}
@@ -384,18 +274,11 @@ function Tile({ label, value }: { label: string; value: string }) {
   );
 }
 
-function AgentCard({ agent, now, freshMs }: { agent: DeskAgent; now: number; freshMs: number }) {
-  const colour = colourOf(agent.colour);
+function AgentCard({ agent, now }: { agent: DeskAgent; now: number }) {
   const elapsed = (agent.finishedAt ?? now) - agent.startedAt;
   const done = agent.state === "finished";
-  const seen = agent.state === "finished" ? seenFor(agent.id, "finished", agent.finishedAt) : 0;
-  const fresh = seen > 0 && Math.max(now, Date.now()) - seen < freshMs;
-  const [picking, togglePicking] = useMascotMenu();
   return (
-    <article className={"hd-card hd-" + agent.state} style={{ ["--hd-c" as string]: colour }}>
-      <MascotTrigger name={agent.name} open={picking} onToggle={togglePicking}>
-        <Mascot seed={agent.id} colour={colour} state={mascotStateFor(agent.state)} fresh={fresh} />
-      </MascotTrigger>
+    <article className={"hd-card hd-" + agent.state}>
       <div className="hd-card-body">
         <div className="hd-card-top">
           <strong className="hd-name" title={agent.name}>{agent.name}</strong>
@@ -416,7 +299,6 @@ function AgentCard({ agent, now, freshMs }: { agent: DeskAgent; now: number; fre
         <div className="hd-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(agent.progress * 100)}>
           <i style={{ width: `${Math.round(agent.progress * 100)}%` }} />
         </div>
-        {picking && <MascotChooser seed={agent.id} name={agent.name} colour={colour} />}
       </div>
     </article>
   );
@@ -428,7 +310,7 @@ function money(amount: number | null | undefined, currency = "USD", estimated = 
   return `${sym}${amount.toFixed(2)}${estimated ? " est." : ""}`;
 }
 
-export function LiveTab({ threadId, data, error, visibility, now, delayMs, onHistory }: { threadId: string; data: DeskSnapshot | null; error: string | null; visibility: LiveVisibility; now: number; delayMs: number; onHistory: () => void }) {
+export function LiveTab({ threadId, data, error, visibility, now, onHistory }: { threadId: string; data: DeskSnapshot | null; error: string | null; visibility: LiveVisibility; now: number; onHistory: () => void }) {
   useDoneToasts(data);
   if (!data) return <p className="hd-empty">{error ? `Could not load: ${error}` : "Loading Helper Desk…"}</p>;
   const showAgents = visibility === "live" || visibility === "fading";
@@ -449,10 +331,10 @@ export function LiveTab({ threadId, data, error, visibility, now, delayMs, onHis
   };
   return (
     <div className="hd-live-wrap" data-thread={threadId}>
-      <LeadCard lead={data.lead} threadId={threadId} change={data.conversation?.switches.at(-1)} />
+      <LeadCard lead={data.lead} change={data.conversation?.switches.at(-1)} />
       {showAgents && data.agents.length > 0 ? (
         <div className={visibility === "fading" ? "hd-live hd-leaving" : "hd-live"}>
-          <AgentTree agents={data.agents} pulse={pulse} render={(a) => <AgentCard agent={a} now={now} freshMs={a.state === "running" ? delayMs : Math.min(delayMs, 4000)} />} />
+          <AgentTree agents={data.agents} pulse={pulse} render={(a) => <AgentCard agent={a} now={now} />} />
           <div className="hd-chips">
             {running.length > 0 && <span className="hd-section-run">Running · {running.length}</span>}
             {finished.length > 0 && <span className="hd-section-done">Finished · {finished.length}</span>}
@@ -526,14 +408,9 @@ const STATE_LABEL: Record<AgentState, string> = { running: "Running", finished: 
 
 function HistoryAgent({ agent }: { agent: HistoryBatch["agents"][number] }) {
   const [more, setMore] = useState(false);
-  const colour = colourOf(agent.colour);
   const long = agent.summary.length > 220;
-  const [picking, togglePicking] = useMascotMenu();
   return (
-    <div className={"hd-hcard hd-" + agent.state} style={{ ["--hd-c" as string]: colour }}>
-      <MascotTrigger name={agent.name} open={picking} onToggle={togglePicking}>
-        <Mascot seed={agent.id} colour={colour} state={mascotStateFor(agent.state)} size={24} />
-      </MascotTrigger>
+    <div className={"hd-hcard hd-" + agent.state}>
       <div className="hd-card-body">
         <div className="hd-card-top">
           <strong className="hd-name" title={agent.name}>{agent.name}</strong>
@@ -554,7 +431,6 @@ function HistoryAgent({ agent }: { agent: HistoryBatch["agents"][number] }) {
             )}
           </p>
         )}
-        {picking && <MascotChooser seed={agent.id} name={agent.name} colour={colour} />}
       </div>
     </div>
   );
@@ -579,7 +455,6 @@ function HistoryNode({ batch, now, defaultOpen, lead }: { batch: HistoryBatch; n
       {open && (
         <div className="hd-node-agents">
           <div className="hd-hlead">
-            <LeadBot mode="still" size={26} />
             <span className="hd-hlead-text" title={batch.request}><strong>{lead.label} · {batch.model ?? lead.model}</strong> · {batch.request}</span>
           </div>
           <AgentTree agents={batch.agents} render={(a) => <HistoryAgent agent={a} />} />
@@ -619,13 +494,9 @@ function HistoryTab({ threadId, active, batchKey }: { threadId: string; active: 
 // ---------- Panel ----------
 
 export function DeskPanel({ threadId }: { threadId: string }) {
-  useMascotGate();
-  const mascotsOff = useMascotsOff();
   const settings = useHideSettings();
   const { data, error } = useDesk(threadId);
-  const [chosenTab, setTab] = useState<Tab>(() => desiredTab.get(threadId) ?? "live");
-  // The Mascots tab is gone while the mascots are switched off; a remembered choice of it falls back to Live.
-  const tab: Tab = chosenTab === "mascots" && mascotsOff ? "live" : chosenTab;
+  const [tab, setTab] = useState<Tab>(() => desiredTab.get(threadId) ?? "live");
   const rootRef = useRef<HTMLDivElement>(null);
   const onScreen = useOnScreen(rootRef);
   useEffect(() => {
@@ -655,19 +526,14 @@ export function DeskPanel({ threadId }: { threadId: string }) {
         </button>
         <button type="button" role="tab" aria-selected={tab === "history"} onClick={() => choose("history")}>History</button>
         <button type="button" role="tab" aria-selected={tab === "team"} onClick={() => choose("team")}>Team</button>
-        {mascotsOff ? null : <button type="button" role="tab" aria-selected={tab === "mascots"} onClick={() => choose("mascots")}>Mascots</button>}
       </div>
-      <MascotsTabLink.Provider value={() => choose("mascots")}>
       {tab === "live" ? (
-        <LiveTab threadId={threadId} data={data} error={error} visibility={visibility} now={now} delayMs={settings.delayMs} onHistory={() => choose("history")} />
+        <LiveTab threadId={threadId} data={data} error={error} visibility={visibility} now={now} onHistory={() => choose("history")} />
       ) : tab === "team" ? (
         <TeamTab threadId={threadId} active={tab === "team"} />
-      ) : tab === "mascots" ? (
-        <MascotsTab />
       ) : (
         <HistoryTab threadId={threadId} active={tab === "history"} batchKey={data?.turnKey} />
       )}
-      </MascotsTabLink.Provider>
     </div>
   );
 }
@@ -740,8 +606,6 @@ function Taskbar() {
   const { data } = useDesk(threadId);
   usePendingDeskOpen(threadId);
   const [, force] = useState(0);
-  const ref = useRef<HTMLDivElement>(null);
-  const onScreen = useOnScreen(ref);
   const p = data ? taskbarProgress(data) : null;
   const usingTodos = p?.label === "Tasks";
   const args = {
@@ -762,21 +626,16 @@ function Taskbar() {
   if (dismissed.has(key)) return null;
   const allDone = p.done === p.total;
   return (
-    <div ref={ref} className={"hd-taskbar" + (barVis === "fading" ? " hd-tb-leaving" : "") + (onScreen ? "" : " hd-paused")} role="status" aria-label={`${p.label} ${p.done} of ${p.total}`}>
+    <div className={"hd-taskbar" + (barVis === "fading" ? " hd-tb-leaving" : "")} role="status" aria-label={`${p.label} ${p.done} of ${p.total}`}>
       <div className="hd-tb-row">
         <span className={"hd-tb-dot" + (allDone ? " hd-tb-dot-done" : "")} aria-hidden="true" />
         <strong className="hd-tb-title" title={data.title}>{data.title}</strong>
-        <div className="hd-tb-trackwrap">
-          <div className="hd-tb-track">
-            <i style={{ width: `${Math.max(p.pct, 2)}%` }} />
-            <span className="hd-tb-pill">{p.label} {p.done}/{p.total}</span>
-            {Array.from({ length: Math.max(0, p.total - 1) }, (_, i) => (
-              <b key={i} style={{ left: `${((i + 1) / p.total) * 100}%` }} />
-            ))}
-          </div>
-          <span className="hd-walker" style={{ left: `${Math.max(p.pct, 2)}%` }}>
-            <Bot colour="#ffffff" mode={allDone ? "still" : "run"} size={15} />
-          </span>
+        <div className="hd-tb-track">
+          <i style={{ width: `${Math.max(p.pct, 2)}%` }} />
+          <span className="hd-tb-pill">{p.label} {p.done}/{p.total}</span>
+          {Array.from({ length: Math.max(0, p.total - 1) }, (_, i) => (
+            <b key={i} style={{ left: `${((i + 1) / p.total) * 100}%` }} />
+          ))}
         </div>
         <span className="hd-tb-pct">{p.pct}%</span>
         <button
@@ -802,8 +661,6 @@ function HeaderButton({ threadId, isCompactViewport }: { threadId: string; isCom
   const nav = useBbNavigate();
   const { data } = useDesk(threadId);
   const count = data?.agents.filter((a) => a.state === "running").length ?? 0;
-  const lead = data?.lead;
-  const mode: LeadMode = lead?.state === "working" ? "working" : lead?.state === "needs-you" ? "needs" : "waiting";
   return (
     <button
       type="button"
@@ -816,7 +673,7 @@ function HeaderButton({ threadId, isCompactViewport }: { threadId: string; isCom
         nav.openThreadPanel({ actionId: "desk", title: "Helper Desk" });
       }}
     >
-      <LeadBot mode={mode} size={18} />
+      <Icon name="ListTree" style={{ width: 18, height: 18 }} aria-hidden="true" />
       {count > 0 && <span className="hd-hb-count">{count}</span>}
       {!isCompactViewport && <span>{count > 0 ? `${count} running` : "Helper Desk"}</span>}
     </button>
@@ -921,13 +778,12 @@ function ModsHub({ threadId }: { threadId: string }) {
   };
 
   const running = data?.agents.filter((a) => a.state === "running").length ?? 0;
-  const leadMode: LeadMode = data?.lead?.state === "working" ? "working" : data?.lead?.state === "needs-you" ? "needs" : "waiting";
   const rows: { key: string; name: string; line: HubLine; glyph: ReactElement; onOpen: () => void; extra?: ReactElement }[] = [
     {
       key: "desk",
       name: "Helper Desk",
       line: deskLine(running, data?.lead?.state === "working"),
-      glyph: <LeadBot mode={leadMode} size={26} />,
+      glyph: <Icon name="ListTree" aria-hidden="true" />,
       onOpen: () => {
         userOpened.add(threadId);
         requestTab(threadId, "live");
@@ -1012,7 +868,6 @@ function usePendingDeskOpen(threadId: string | null) {
 }
 
 function AgentsRailPage() {
-  useMascotGate();
   const rpc = useRpc<typeof rpcContract>();
   const rpcRef = useRef(rpc);
   rpcRef.current = rpc;
@@ -1060,11 +915,11 @@ function AgentsRailPage() {
                   {title}
                   <span className="hd-rail-go" aria-hidden="true">&#8250;</span>
                 </button>
-                <LeadCard lead={snapshot.lead} threadId={threadId} change={snapshot.conversation?.switches.at(-1)} />
+                <LeadCard lead={snapshot.lead} change={snapshot.conversation?.switches.at(-1)} />
                 <AgentTree
                   agents={snapshot.agents}
                   pulse={(a) => (a.state === "running" ? "loop" : null)}
-                  render={(a) => <AgentCard agent={a} now={now} freshMs={0} />}
+                  render={(a) => <AgentCard agent={a} now={now} />}
                 />
               </section>
             ))}
@@ -1096,27 +951,11 @@ function AgentsRailPage() {
   );
 }
 
-// ---------- Companion: the coach living on top of bb (behaviour in companion.tsx) ----------
-// One app-wide overlay that follows the chat in view. The "Show the coach companion" setting turns it
-// off, and it hides on phone-sized screens where it would sit on the composer.
-function Companion() {
-  useMascotGate();
-  const { values } = useSettings();
-  const enabled = values?.companion === undefined ? true : values.companion === true;
-  const compact = useIsCompactViewport();
-  const show = enabled && !compact;
-  const { threadId } = useBbContext();
-  const { data } = useDesk(show ? threadId : null);
-  const lead = threadId ? data?.lead : undefined;
-  const mode: LeadMode = lead?.state === "working" ? "working" : lead?.state === "needs-you" ? "needs" : "waiting";
-  return show ? <CoachCompanion mode={mode} /> : null;
-}
-
 export default definePluginApp((app) => {
   app.slots.threadPanelAction({
     id: "desk",
     title: "Helper Desk",
-    icon: "Bot",
+    icon: "ListTree",
     layout: "flush",
     component: ({ threadId }) => <DeskPanel threadId={threadId} />,
     run: ({ threadId, openPanel }) => {
@@ -1133,8 +972,7 @@ export default definePluginApp((app) => {
   });
   app.slots.experimental_threadHeaderAction({ id: "desk-open", title: "Helper Desk", component: HeaderButton });
   // Left-rail destination (bb's navigation rail and Customise rail list plugin nav panels).
-  app.slots.navPanel({ id: "agents", title: "Agents", icon: "Bot", path: "agents", component: AgentsRailPage });
-  app.slots.experimental_appOverlay({ id: "coach-companion", component: Companion });
+  app.slots.navPanel({ id: "agents", title: "Agents", icon: "ListTree", path: "agents", component: AgentsRailPage });
   app.composer.customize({
     id: "helper-desk",
     scopes: ["thread"],

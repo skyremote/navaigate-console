@@ -17,10 +17,13 @@ describe("taskbar auto-hide in the real component", () => {
   it("shows the finished batch, fades at the delay, then disappears", async () => {
     vi.useFakeTimers({ now: T0, toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
     const app = await loadPluginApp(() => import("../app"));
+    expect(app.appOverlays).toHaveLength(0);
     const banner = app.composerCustomizations[0]!.banners![0]!;
-    const slot = renderSlot(banner, {}, { rpc: { snapshot: () => snap(2000) }, composer: { scope: { kind: "thread", threadId: "thr_test" } }, settings: { autoHide: true, hideDelaySeconds: 8 } });
+    const slot = renderSlot(banner, {}, { rpc: { snapshot: () => snap(2000) }, composer: { scope: { kind: "thread", threadId: "thr_test" } }, settings: { autoHide: true, hideDelaySeconds: 8, companion: true } });
     await act(async () => { await vi.advanceTimersByTimeAsync(50); });
     expect(slot.container.querySelector(".hd-taskbar")).toBeTruthy();
+    expect(slot.container.textContent).toContain("Agents 2/2");
+    expect(slot.container.querySelector(".hd-walker")).toBeNull();
     expect(slot.container.querySelector(".hd-tb-leaving")).toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(6100); }); // 8.15 s after the batch ended
     expect(slot.container.querySelector(".hd-tb-leaving")).toBeTruthy();

@@ -16,7 +16,6 @@
 .ht-node{margin:0 0 5px}
 .ht-agent{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--border);border-radius:var(--radius,6px);padding:8px 10px;background:var(--card,transparent);min-width:0}
 .ht-agent-main{flex:1;min-width:0}
-.ht-agent .hd-botwrap{margin-top:1px}
 .ht-kind-lead{border-color:var(--input,var(--border))}
 .ht-agent-top{display:flex;align-items:center;gap:6px;min-width:0}
 .ht-state-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--ht-done)}

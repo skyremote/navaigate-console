@@ -2464,31 +2464,6 @@
     }
   },
   {
-    "id": "EXTRA-C",
-    "title": "Choose mascots in Helper Desk",
-    "edition": "both",
-    "picker": {
-      "default": "on",
-      "requires": [],
-      "presets": [
-        "pro"
-      ],
-      "enforced": "inline",
-      "gate": "helper-desk mascotpicker.tsx and mascotstab.tsx",
-      "plugin": "helper-desk"
-    },
-    "surface": "helperdesk",
-    "status": "live",
-    "where": "Helper Desk plugin: press a card's mascot for 'Choose mascot'; the 'Mascots' tab has 'Default mascots' and 'Right-hand mascot' (shape and colour, 'Back to the cloud').",
-    "gap": "Each card keeps the mascot you chose; a card you have not changed keeps the default for its id.",
-    "evidence": {
-      "verdict": "PASS",
-      "note": "The Mascots tab showed nine mascots, a live preview and an 'all nine in rotation' choice.",
-      "date": "2026-11-01",
-      "build": "release 6"
-    }
-  },
-  {
     "id": "EXTRA-D",
     "title": "Drag a chat into the composer as context",
     "edition": "both",

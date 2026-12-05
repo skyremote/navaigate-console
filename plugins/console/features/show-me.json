@@ -381,10 +381,6 @@
     "kind": "none",
     "reason": "Sidebar action: right-click a folder or project heading"
   },
-  "EXTRA-C": {
-    "kind": "none",
-    "reason": "Comes with the Helper Desk release"
-  },
   "EXTRA-D": {
     "kind": "compose"
   },

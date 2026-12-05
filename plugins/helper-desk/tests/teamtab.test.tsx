@@ -2,10 +2,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
 import { TeamView } from "../teamtab";
-import { silenceCanvas } from "./no-canvas";
 import type { DeskTeam, TeamAgent } from "../team";
 
-silenceCanvas();
 const T = 1_793_400_000_000;
 const agent = (over: Partial<TeamAgent> & Pick<TeamAgent, "id" | "kind" | "name" | "threadId">): TeamAgent => ({
   provider: "Claude Code", model: "Opus 5.5", state: "finished", parentId: null, startedAt: T, phase: null, worktree: null, alsoTouched: [], worktreeSource: "none", link: null, note: "", ...over,

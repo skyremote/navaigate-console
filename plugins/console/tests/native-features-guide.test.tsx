@@ -30,7 +30,7 @@ const LATER_EVIDENCE: Record<string, [string, string]> = {
 const EXPECTED_IDS = [
   ...Array.from({ length: 83 }, (_, i) => `F${String(i + 1).padStart(2, "0")}`),
   ...Array.from({ length: 8 }, (_, i) => `S0${i + 1}`).filter((id) => id !== "S07"), // S07, guest review links, is dropped
-  ...EXTRA_IDS,
+  ...EXTRA_IDS.filter((id) => id !== "EXTRA-C"), // Helper Desk mascots were removed
 ];
 const CLIENT_NAME = ["Auto", "desk"].join(""); // spelled in parts so this guard does not itself name the client
 const PRIVATE_WORDS = new RegExp(`\\bM[1-9]\\b|${CLIENT_NAME}|daniel|thr_|/Users`, "i");
@@ -108,7 +108,7 @@ describe("the features data", () => {
     expect(byId.has("S07")).toBe(false);
     expect(byId.get("EXTRA-A")!.where).not.toMatch(/Restore/);
     expect(byId.get("EXTRA-A")!.where).toMatch(/Open a stashed chat to work in it again/);
-    for (const id of ["EXTRA-C", "EXTRA-E", "EXTRA-F", "EXTRA-G", "F66", "F77", "F78", "F79"]) expect(byId.get(id)!.status, id).toEqual({ kind: "live" });
+    for (const id of ["EXTRA-E", "EXTRA-F", "EXTRA-G", "F66", "F77", "F78", "F79"]) expect(byId.get(id)!.status, id).toEqual({ kind: "live" });
     expect(byId.get("EXTRA-G")!.where).toMatch(/your own public address/);
   });
 
@@ -190,7 +190,7 @@ describe("the features data", () => {
       "Context arrived on the always-on Mac: …", "Prepare review task", "Request <id>",
       "MCP: on/off", "Handoff to new thread", "Open <machine> bb", "Open terminal on <machine>", "Show <device>", "I checked the page",
       "route: <active>", "Copy MCP endpoint", "Versions and updates", "Update to <version>", "Open in editor", "Open <project> in VS Code",
-      "Add a project", "Sent from here", "Ask <machine> and read the answer", "Open terminal on <machine> (SSH)", "New project on <machine>", "Create on <machine>", "<machine> service", "Only send <machine> a brief", "Run on <machine>", "Set this project up on <machine>", "Move this chat to <machine>", "Prompt stack", "Use project default", "ask Codex to...", "Check owner receipt", "Load metrics", "Pin version", "Choose mascot", "Mascots", "Default mascots", "Right-hand mascot", "Back to the cloud",
+      "Add a project", "Sent from here", "Ask <machine> and read the answer", "Open terminal on <machine> (SSH)", "New project on <machine>", "Create on <machine>", "<machine> service", "Only send <machine> a brief", "Run on <machine>", "Set this project up on <machine>", "Move this chat to <machine>", "Prompt stack", "Use project default", "ask Codex to...", "Check owner receipt", "Load metrics", "Pin version",
     ]);
     const quoted = /(?:^|(?<=[\s(]))'([^']+?)'(?=[\s,.;:)]|$)/g;
     for (const f of FEATURES)
@@ -243,7 +243,7 @@ describe("the features page", () => {
     expect(within(row("F16")).getByText("Blocked: needs a signed app build and a physical iPhone")).toBeTruthy();
     expect(within(row("F28")).getByText("Partly live")).toBeTruthy();
     expect(within(row("EXTRA-A")).getByText("Live")).toBeTruthy();
-    expect(within(row("EXTRA-C")).getByText("Live")).toBeTruthy();
+    expect(row("EXTRA-C")).toBeNull();
   });
 
   it("keeps what is missing behind a details line", () => {

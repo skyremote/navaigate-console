@@ -31,6 +31,15 @@ describe("the feature gating helper", () => {
     expect(isFeatureEnabled(community(), "NOT-A-FEATURE", NO_PROBES)).toBe(false);
   });
 
+  it("loads older picks without offering the retired Helper Desk feature", () => {
+    const { profile, errors } = resolveProfile({ features: { preset: "custom", picks: { "EXTRA-C": true, F56: false } } });
+    expect(errors).toEqual([]);
+    expect(featureState(profile, "EXTRA-C", allCore)).toEqual({ kind: "hidden" });
+    expect(isFeatureEnabled(profile, "EXTRA-C", allCore)).toBe(false);
+    expect(presetPicks("pro")["EXTRA-C"]).toBeUndefined();
+    expect(isFeatureEnabled(profile, "F56", allCore)).toBe(false);
+  });
+
   it("keeps a feature that needs a second Mac off until there is one, even when ticked", () => {
     const ticked = { preset: "custom" as const, picks: { F10: true } };
     expect(isFeatureEnabled(community({ features: ticked }), "F10", NO_PROBES)).toBe(false);

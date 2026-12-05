@@ -3230,39 +3230,6 @@ export const FEATURES: readonly Feature[] = [
     }
   },
   {
-    "id": "EXTRA-C",
-    "name": "Choose mascots in Helper Desk",
-    "description": "Pick which mascot each Helper Desk agent card uses, or a default set, and choose the mascot on the right-hand side of Helper Desk.",
-    "area": "Extras you asked for",
-    "surface": "helperdesk",
-    "status": {
-      "kind": "live"
-    },
-    "where": "Helper Desk plugin: press a card's mascot for 'Choose mascot'; the 'Mascots' tab has 'Default mascots' and 'Right-hand mascot' (shape and colour, 'Back to the cloud').",
-    "gap": "Each card keeps the mascot you chose; a card you have not changed keeps the default for its id.",
-    "evidence": {
-      "verdict": "PASS",
-      "note": "The Mascots tab showed nine mascots, a live preview and an 'all nine in rotation' choice.",
-      "date": "2026-11-01",
-      "build": "release 6"
-    },
-    "showMe": {
-      "kind": "none",
-      "reason": "Comes with the Helper Desk release"
-    },
-    "edition": "both",
-    "picker": {
-      "default": "on",
-      "requires": [],
-      "presets": [
-        "pro"
-      ],
-      "enforced": "inline",
-      "gate": "helper-desk mascotpicker.tsx and mascotstab.tsx",
-      "plugin": "helper-desk"
-    }
-  },
-  {
     "id": "EXTRA-D",
     "name": "Drag a chat into the composer as context",
     "description": "Drag a chat from the sidebar into the composer so the agent has it as context.",

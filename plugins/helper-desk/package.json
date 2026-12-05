@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-helper-desk",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "description": "Taskbar above the composer and a side panel with one card per sub-agent: tokens, time, current step and progress.",
   "license": "SEE LICENSE IN LICENSE",
@@ -17,7 +17,7 @@
     "name": "Helper Desk",
     "description": "Taskbar above the composer and a side panel with one card per sub-agent: tokens, time, current step and progress.",
     "branding": {
-      "icon": "Bot"
+      "icon": "ListTree"
     },
     "server": "./server.ts",
     "app": "./app.tsx",

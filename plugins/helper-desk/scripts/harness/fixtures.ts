@@ -42,7 +42,7 @@ export function fixtureSnapshot(count: number, mode: "running" | "mixed" | "fini
   const running = agents.some((a) => a.state === "running");
   return {
     threadId: "thr_examplenx",
-    title: "Helper Desk mascots",
+    title: "Helper Desk live agents",
     turnKey: "t1",
     agents,
     todos: [],

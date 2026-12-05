@@ -26,7 +26,6 @@
     "app.tsx",
     "components",
     "lib",
-    "hooks",
-    "coach"
+    "hooks"
   ]
 }

@@ -8,20 +8,13 @@ const desk = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const notice = readFileSync(path.join(desk, "THIRD_PARTY_NOTICES.md"), "utf8");
 
 describe("helper-desk/THIRD_PARTY_NOTICES.md", () => {
-  it("names the vendored bloub engine and the licence file that ships with it", () => {
-    expect(notice).toContain("https://github.com/jeremy-prt/bloub");
-    expect(notice).toContain("`coach/bloub/LICENSE`");
-    expect(existsSync(path.join(desk, "coach", "bloub", "LICENSE"))).toBe(true);
-  });
-
-  it("lists every vendored bloub file and every file copied from the bb plugin registry", () => {
-    const ls = spawnSync("git", ["-C", desk, "ls-files", "--", "coach/bloub", "components/ui", "hooks", "lib/portal-scope.ts", "lib/utils.ts"], { encoding: "utf8" });
+  it("lists every file copied from the bb plugin registry", () => {
+    const ls = spawnSync("git", ["-C", desk, "ls-files", "--", "components/ui", "hooks", "lib/portal-scope.ts", "lib/utils.ts"], { encoding: "utf8" });
     const vendored = ls.stdout.split("\n").filter(Boolean).filter((file) => !/\/(LICENSE|README\.md)$/.test(file));
-    expect(vendored.length).toBeGreaterThan(20);
+    expect(vendored.length).toBeGreaterThan(10);
     for (const file of vendored) expect(notice, file).toContain(`\`helper-desk/${file}\``);
     expect(notice).toContain("https://github.com/get-bb/bb");
     expect(notice).toContain("Copyright (c) 2026 Michael Yong");
-    expect(notice).toContain("Copyright (c) 2026 Jérémy Perret");
   });
 
   it("lists only files that exist", () => {

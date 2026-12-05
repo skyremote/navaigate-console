@@ -11,7 +11,7 @@ const data = fixtureSnapshot(count, mode);
 createRoot(document.getElementById("root")!).render(
   <div className="frame">
     <div className="hd-root">
-      <LiveTab threadId={data.threadId} data={data} error={null} visibility="live" now={Date.now()} delayMs={8000} onHistory={() => undefined} />
+      <LiveTab threadId={data.threadId} data={data} error={null} visibility="live" now={Date.now()} onHistory={() => undefined} />
     </div>
   </div>,
 );

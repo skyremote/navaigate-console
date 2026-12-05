@@ -246,6 +246,11 @@ If a companion is missing, the rest still works. Its feature shows greyed out wi
 - **Your own `navaigate-skin`.** If you installed a `navaigate-skin` from another source, it is left alone, with or without `--console`.
 - **Fleet and Prompt Stack** are new plugins. An existing Pro install does not gain them by itself; add them with `bb plugin install` (see Install by hand), or run the installer with `--edition pro` (together with `--console` if you are moving over). Moving to the Console with `--console` alone installs the Console and the helpers, and adds none of the plugins you left out of 1.11.
 
+## What's new in 1.17.2
+
+- **Helper Desk** removes the floating mascot and animated card avatars. Live agent status, the composer taskbar, History and Team are still available.
+- Full notes: `docs/releases/1.17.2.md`.
+
 ## What's new in 1.17.1
 
 - **Faster pages:** Home, Calendar, the Inbox page and the Board open at once with what they showed earlier in this bb session, then update. Saved answers stay in memory only, and the Board takes no changes until its fresh list arrives.

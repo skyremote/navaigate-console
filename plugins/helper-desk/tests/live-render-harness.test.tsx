@@ -64,7 +64,7 @@ describe.skipIf(!output)("render the Live tab to HTML", () => {
     const running = list.some((a) => a.state === "running");
     const data: DeskSnapshot = {
       threadId: "thr_examplenx",
-      title: "Helper Desk mascots",
+      title: "Helper Desk live agents",
       turnKey: "t1",
       agents: list,
       todos: [],
@@ -84,7 +84,7 @@ describe.skipIf(!output)("render the Live tab to HTML", () => {
       ? ":root{--foreground:#ececf0;--background:#16171c;--muted:#23242a;--muted-foreground:#9a9aa3;--border:#2c2d34;--card:#1c1d22;--accent:#23242a;--ring:#c2561a;color-scheme:dark}body{margin:0;background:#101114;font-family:system-ui}"
       : ":root{--foreground:#1d1d1f;--background:#fff;--muted:#f2f2f4;--muted-foreground:#6b6b72;--border:#e3e3e8;--card:#fff;--accent:#f4f4f6;--ring:#c2561a}body{margin:0;background:#fafafa;font-family:system-ui}";
     const frame = `.frame{width:440px;margin:16px auto;border:1px solid var(--border);border-radius:12px;background:var(--background);height:auto;padding:10px}.hd-root{height:auto}`;
-    const body = renderToStaticMarkup(<LiveTab threadId={data.threadId} data={data} error={null} visibility="live" now={now} delayMs={8000} onHistory={() => undefined} />);
+    const body = renderToStaticMarkup(<LiveTab threadId={data.threadId} data={data} error={null} visibility="live" now={now} onHistory={() => undefined} />);
     writeFileSync(output, `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>Helper Desk Live</title><style>${theme}${frame}\n${css}</style></head><body><div class="frame"><div class="hd-root">${body}</div></div></body></html>`);
     expect(body).toContain("hd-live");
   });

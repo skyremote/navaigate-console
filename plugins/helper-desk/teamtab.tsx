@@ -5,8 +5,6 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from "rea
 import { useBbNavigate, useRealtime, useRpc } from "@get-bb/plugin-sdk/app";
 import type { rpcContract } from "./server";
 import { worktreeLine, type DeskTeam, type TeamAgent, type TeamKind, type TeamSession, type TeamState, type TeamWorktree } from "./team";
-import { Mascot, colourForId, mascotStateFor } from "./mascots";
-import { MascotChooser, MascotTrigger, useMascotMenu } from "./mascotpicker";
 import "./team.css";
 
 const KIND_LABEL: Record<TeamKind, string> = {
@@ -87,13 +85,8 @@ function WorktreeChip({ path, worktrees, dim = false }: { path: string; worktree
 
 function AgentLine({ agent, worktrees, onOpenThread }: { agent: TeamAgent; worktrees: Map<string, TeamWorktree>; onOpenThread: (id: string) => void }) {
   const meta = [agent.provider, agent.model, agent.phase].filter(Boolean).join(" · ");
-  const seed = agent.kind === "lead" ? agent.threadId : agent.id;
-  const [picking, togglePicking] = useMascotMenu();
   return (
     <div className={`ht-agent ht-${agent.state} ht-kind-${agent.kind}`}>
-      <MascotTrigger name={agent.name} open={picking} onToggle={togglePicking}>
-        <Mascot seed={seed} colour={colourForId(seed)} state={mascotStateFor(agent.state)} size={24} />
-      </MascotTrigger>
       <div className="ht-agent-main">
         <div className="ht-agent-top">
           <span className="ht-state-dot" aria-hidden="true" />
@@ -134,7 +127,6 @@ function AgentLine({ agent, worktrees, onOpenThread }: { agent: TeamAgent; workt
             )}
           </div>
         )}
-        {picking && <MascotChooser seed={seed} name={agent.name} colour={colourForId(seed)} />}
       </div>
     </div>
   );
