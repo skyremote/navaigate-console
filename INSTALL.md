@@ -1,4 +1,4 @@
-# Install the NavAIgate Console 1.14
+# Install the NavAIgate Console 1.18.0
 
 You need **bb 0.48 or later** on macOS or Linux, open and signed in to your chosen AI harness (Claude Code, Codex or Cursor).
 
@@ -46,6 +46,26 @@ A `navaigate-skin` you installed from another source (a local path, say) is neve
 ## Prompt Stack's Claude Code hook
 
 Prompt Stack works through a small Claude Code hook. The installer never changes `~/.claude/settings.json`. With `--edition pro` it prints the command that adds the hook (`plugins/prompt-stack/claude-plugin/install-hook.sh`). That script saves a dated backup of `settings.json` first, adds one entry, and does nothing if the entry is already there. `--remove` takes it out again.
+
+## Codex Voice (optional)
+
+You can start a thread by talking to Codex before you type anything. You can also talk through an existing Codex chat. Both Simple and Pro leave this companion off until you install it.
+
+You need bb 0.52 or later and a current Codex CLI signed in with ChatGPT on the machine that runs the bb server. Your account needs access to Codex realtime voice. There is no separate API key to configure.
+
+If you already installed Codex Voice from BB Community, you have the same plugin. Otherwise run this once and review the source when bb asks.
+
+```sh
+bb plugin install git:https://github.com/skyremote/navaigate-console.git@v1.18.0 --plugin codex-voice
+```
+
+1. Reload bb. Select **New thread** and choose **Codex**, or open an existing Codex chat.
+2. Tap **Codex Voice** above the message box and allow microphone access.
+3. Talk it through. Check the preview and choose **Send last request**, **Send full transcript** or **Summarise and send**. You can also end the call without sending anything.
+
+The call uses OpenAI. A new thread starts with no chat history. In an existing chat, recent messages go to the voice session for context. A summary uses a separate read-only Codex session. [What the plugin shares and keeps](plugins/codex-voice/README.md).
+
+You can switch Codex Voice off in **Settings → Plugins**. The Console works either way.
 
 ## The brain (optional)
 
@@ -128,7 +148,7 @@ In opencode there's no tick list, and opencode sends every skill in the first pr
 ### After an update from 1.13
 
 - If you saved Setup on Console 1.13 with Local chats on the Claude Code harness unticked, as a fresh 1.13 install or a preset chosen there did, they stay off; tick them in Setup to use them. The Local orb says "Local chats on Claude Code are off in Setup." with a link to Setup.
-- bb's plugin list still shows version 0.35.0 for the Console (`navaigate-skin`), because bb updates it by commit. The release number is in `RELEASE_SOURCES.json` and in the release notes.
+- The Console plugin (`navaigate-skin`) has its own version. Check `RELEASE_SOURCES.json` for the version of the full release.
 
 ## Google Antigravity (optional)
 

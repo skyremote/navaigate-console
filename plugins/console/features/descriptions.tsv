@@ -130,3 +130,4 @@ EXTRA-AN	Models and agents	Start a Claude chat with a smaller settings folder: f
 EXTRA-AO	Models and agents	Choose the skills and agents Local chats on Claude Code get, with a live estimate of their first prompt.
 EXTRA-AP	Extras you asked for	A BB Health tab on Home: Sleep, Recovery and Strain from your Oura ring and Apple Watch, food, workouts, through NavFit.
 EXTRA-AQ	Automation and usage	See what is left of your Google AI plan beside Claude, Codex and Cursor while Antigravity runs.
+CODEX-VOICE	Models and agents	Talk to Codex in a new or existing chat. Send your last request, the full transcript or a summary. Requires bb 0.52 or later.

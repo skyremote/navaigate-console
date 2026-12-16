@@ -3476,5 +3476,28 @@
       "date": "2026-12-02",
       "build": "Console 0.36.0 candidate"
     }
+  },
+  {
+    "id": "CODEX-VOICE",
+    "title": "Start a Codex thread by voice",
+    "edition": "both",
+    "picker": {
+      "default": "off",
+      "requires": [],
+      "presets": [],
+      "enforced": "plugin",
+      "gate": "bb plugin enable/disable codex-voice",
+      "plugin": "codex-voice"
+    },
+    "surface": "thread",
+    "status": "live",
+    "gap": "Requires the optional Codex Voice plugin and an account with access to native Codex realtime voice.",
+    "where": "Install Codex Voice on bb 0.52 or later. Sign in to the Codex CLI with ChatGPT and allow microphone access when prompted. Pick Codex in New thread or open a Codex chat, then tap Codex Voice above the message box.",
+    "evidence": {
+      "verdict": "PASS",
+      "note": "The public tag installed and ran in a clean bb. Native calls and first-message previews passed on desktop and phone layouts.",
+      "date": "2026-12-16",
+      "build": "Codex Voice 0.1.0"
+    }
   }
 ]

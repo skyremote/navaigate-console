@@ -4554,5 +4554,35 @@ export const FEATURES: readonly Feature[] = [
       "gate": "server.ts geminiUsage (server-gemini-usage.ts) in the usage-trend sampler",
       "plugin": "console"
     }
+  },
+  {
+    "id": "CODEX-VOICE",
+    "name": "Start a Codex thread by voice",
+    "description": "Talk to Codex in a new or existing chat. Send your last request, the full transcript or a summary. Requires bb 0.52 or later.",
+    "area": "Models and agents",
+    "surface": "thread",
+    "status": {
+      "kind": "live"
+    },
+    "where": "Install Codex Voice on bb 0.52 or later. Sign in to the Codex CLI with ChatGPT and allow microphone access when prompted. Pick Codex in New thread or open a Codex chat, then tap Codex Voice above the message box.",
+    "gap": "Requires the optional Codex Voice plugin and an account with access to native Codex realtime voice.",
+    "evidence": {
+      "verdict": "PASS",
+      "note": "The public tag installed and ran in a clean bb. Native calls and first-message previews passed on desktop and phone layouts.",
+      "date": "2026-12-16",
+      "build": "Codex Voice 0.1.0"
+    },
+    "showMe": {
+      "kind": "compose"
+    },
+    "edition": "both",
+    "picker": {
+      "default": "off",
+      "requires": [],
+      "presets": [],
+      "enforced": "plugin",
+      "gate": "bb plugin enable/disable codex-voice",
+      "plugin": "codex-voice"
+    }
   }
 ];

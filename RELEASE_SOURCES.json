@@ -1,13 +1,13 @@
 {
   "about": "Where each release plugin folder was copied from. Written by scripts/sync-release.sh; do not edit by hand.",
-  "release": "1.17.3",
+  "release": "1.18.0",
   "plugins": [
     {
       "folder": "plugins/console",
       "pluginId": "navaigate-skin",
       "sourceRepo": "navaigate-console-plugin",
-      "branch": "navaigate/community-release-1.17.2-console",
-      "commit": "59319d05b9cf9b696dc20d1eb7df0e6cc66db32e"
+      "branch": "navaigate/community-release-1.18.0-codex-voice",
+      "commit": "4ae98ffbff6515f94dc0d3da6c2f76c1655311f4"
     },
     {
       "folder": "plugins/fleet",
@@ -106,6 +106,13 @@
       "sourceRepo": "bb-plugin-navi",
       "branch": "navaigate/community-release-1.17.1",
       "commit": "7c5636fa5443d40749bbf9921f1d0ed11768b656"
+    },
+    {
+      "folder": "plugins/codex-voice",
+      "pluginId": "codex-voice",
+      "sourceRepo": "bb-plugin-codex-voice",
+      "branch": "main",
+      "commit": "43e3ee46b7b2bfebafe31b4fa0f5a93357468a96"
     },
     {
       "folder": "plugins/dock",

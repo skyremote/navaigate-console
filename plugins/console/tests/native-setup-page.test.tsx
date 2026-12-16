@@ -169,18 +169,23 @@ describe("the setup page", () => {
     expect(screen.getByText("Custom choice")).toBeTruthy();
   });
 
-  it("shows the Markdown plugin and Prompt Stack as separate plugins with a link, no box, and records no pick for them", async () => {
+  it("shows Markdown, Prompt Stack and Codex Voice as separate plugins with a link, no box, and records no pick for them", async () => {
     seed(community());
     const { rpc, saved } = rpcFor(community());
     renderSlot({ component: SetupPage }, {}, { rpc: rpc as never });
     fireEvent.change(await screen.findByLabelText("Your name"), { target: { value: "Pat" } });
     next(); next(); next();
-    for (const [id, plugin] of [["EXTRA-E", "navmotion-skin"], ["EXTRA-H", "prompt-stack"]] as const) {
+    for (const [id, plugin] of [["EXTRA-E", "navmotion-skin"], ["EXTRA-H", "prompt-stack"], ["CODEX-VOICE", "codex-voice"]] as const) {
       const row = document.querySelector(`[data-feature="${id}"]`) as HTMLElement;
       expect(row.getAttribute("data-state")).toBe("plugin");
       expect(row.querySelector("input")).toBeNull();
       expect(row.textContent).toMatch(/separate plugin/);
       expect(row.querySelector("a")?.getAttribute("href")).toBe(`/settings/plugins/${plugin}`);
+      if (plugin === "codex-voice") {
+        const guide = row.querySelector("a[target='_blank']");
+        expect(guide?.getAttribute("href")).toMatch(/\/navaigate-console\/blob\/v1\.18\.0\/INSTALL\.md#codex-voice-optional$/);
+        expect(guide?.textContent).toBe("How to install Codex Voice");
+      }
     }
     fireEvent.click(screen.getByRole("button", { name: "Pro" }));
     next();
@@ -188,6 +193,7 @@ describe("the setup page", () => {
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(Object.keys(saved[0]!.features.picks)).not.toContain("EXTRA-E");
     expect(Object.keys(saved[0]!.features.picks)).not.toContain("EXTRA-H");
+    expect(Object.keys(saved[0]!.features.picks)).not.toContain("CODEX-VOICE");
   });
 
   it("shows a feature once the running bb carries its core change", async () => {

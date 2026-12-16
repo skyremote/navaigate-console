@@ -94,6 +94,10 @@
     {
       "name": "navi",
       "source": "./plugins/navi"
+    },
+    {
+      "name": "codex-voice",
+      "source": "./plugins/codex-voice"
     }
   ]
 }

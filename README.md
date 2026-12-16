@@ -19,6 +19,7 @@
 ## What you get
 
 - **The Console** (`plugins/console`, bb plugin id `navaigate-skin`): the core of the release since 1.12. A run-sheet sidebar and a Home page, with a **Setup** screen that opens on first run. In Setup you give your name, optionally add other Macs, optionally add a public address and a brain address, and then tick the features you want. The **Features guide** inside the Console lists every feature in plain words and shows where it lives.
+- **[Codex Voice](INSTALL.md#codex-voice-optional)** is an optional companion for bb 0.52 or later. Start a Codex thread by speaking, or talk through a chat you already have. You choose what goes into the thread.
 - **Local models (optional):** the **Local** orb on the new-chat screen starts a chat on a model that runs on your own Mac, through Ollama or LM Studio, in Claude Code with the skills and agents you tick, or in opencode. The orbs show once **Online or Local on the new-chat screen** is ticked in Setup, and Local chats on Claude Code come with it, unless you saved Setup with them off. You install the runner, opencode and the model yourself, and the two models we test with are under [Main models](INSTALL.md#main-models). "Runs on this Mac" describes the model, and the chat's tools, web fetches and bb's own tools can still reach the network. Tested on one 48 GB Apple silicon Mac. How to set it up: [INSTALL.md, Local models](INSTALL.md#local-models-optional), and a short page with pictures: [Local models](https://skyremote.github.io/navaigate-console/local-models.html).
 - **Smaller additions in 1.13:** a colour for any chat in the sidebar, dropping a chat onto a folder of another project, and `/mcp` opening the MCP Manager plugin's page (off until ticked, because it needs that plugin).
 - **Simple and Pro are starting presets**, not separate products. Simple ticks a smaller set of features; Pro ticks nearly all of them. You can change any box afterwards, and a box that needs something you have not added yet (a second Mac, a public address, a brain) says what it needs.
@@ -246,6 +247,11 @@ If a companion is missing, the rest still works. Its feature shows greyed out wi
 - **Going back.** The old core is still installed. Turn it on with `bb plugin enable navaigate-simple` (or `navaigate-workspace`) and choose its thread list and theme in **Settings, Appearance**; the saved values above show what you had.
 - **Your own `navaigate-skin`.** If you installed a `navaigate-skin` from another source, it is left alone, with or without `--console`.
 - **Fleet and Prompt Stack** are new plugins. An existing Pro install does not gain them by itself; add them with `bb plugin install` (see Install by hand), or run the installer with `--edition pro` (together with `--console` if you are moving over). Moving to the Console with `--console` alone installs the Console and the helpers, and adds none of the plugins you left out of 1.11.
+
+## What's new in 1.18.0
+
+- **[Codex Voice](INSTALL.md#codex-voice-optional)** lets you send the last request, the full transcript or a summary. Both presets leave it off until you install it.
+- [Read the 1.18.0 release notes](docs/releases/1.18.0.md).
 
 ## What's new in 1.17.3
 

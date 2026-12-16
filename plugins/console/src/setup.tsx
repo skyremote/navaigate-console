@@ -207,6 +207,11 @@ function StepFeatures({ draft, set, preview }: { draft: SetupDraft; set: (d: Set
                   <div key={f.id} className="nav-su-box" data-feature={f.id} data-state="plugin">
                     <p className="nav-su-name">{f.name}</p>
                     <p className="nav-su-hint" id={`${id}-d`}>{f.description} This is a separate plugin, so it is not a box here. <a href={`/settings/plugins/${s.plugin}`} onClick={(e) => { e.preventDefault(); goToHref(`/settings/plugins/${s.plugin}`); }}>Switch it on or off in Settings, Plugins</a>.</p>
+                    {s.plugin === "codex-voice" && (
+                      <p className="nav-su-hint">
+                        <a href="https://github.com/skyremote/navaigate-console/blob/v1.18.0/INSTALL.md#codex-voice-optional" target="_blank" rel="noopener noreferrer">How to install Codex Voice</a>
+                      </p>
+                    )}
                   </div>
                 );
               }

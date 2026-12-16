@@ -17,6 +17,7 @@ const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const EXTRA_IDS = [...LETTERS, ..."ABCDEFGHIJKLMNOPQ".split("").map((l) => `A${l}`)].map((l) => `EXTRA-${l}`); // EXTRA-A to EXTRA-Z, then EXTRA-AA to EXTRA-AQ
 /** Features added after the 1 November live check carry the date and build of their own check. */
 const LATER_EVIDENCE: Record<string, [string, string]> = {
+  "CODEX-VOICE": ["2026-12-16", "Codex Voice 0.1.0"],
   "EXTRA-AG": ["2026-11-10", "bb 0.49.0"],
   ...Object.fromEntries(["AI", "AJ", "AK", "AL", "AN"].map((l): [string, [string, string]] => [`EXTRA-${l}`, ["2026-11-21", "Console 0.35.0 branch"]])),
   // Run on standard bb 0.49 with the 1.13.0 candidate (install test, 22 November 2026).
@@ -30,6 +31,7 @@ const LATER_EVIDENCE: Record<string, [string, string]> = {
 const EXPECTED_IDS = [
   ...Array.from({ length: 83 }, (_, i) => `F${String(i + 1).padStart(2, "0")}`),
   ...Array.from({ length: 8 }, (_, i) => `S0${i + 1}`).filter((id) => id !== "S07"), // S07, guest review links, is dropped
+  "CODEX-VOICE",
   ...EXTRA_IDS.filter((id) => id !== "EXTRA-C"), // Helper Desk mascots were removed
 ];
 const CLIENT_NAME = ["Auto", "desk"].join(""); // spelled in parts so this guard does not itself name the client

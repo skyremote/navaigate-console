@@ -1,0 +1,120 @@
+.bb-codex-voice {
+  --cv-well: var(--surface-recessed, color-mix(in srgb, currentColor 5%, transparent));
+  --cv-line: var(--border, color-mix(in srgb, currentColor 16%, transparent));
+  --cv-focus: var(--ring, currentColor);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--foreground);
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+}
+.bb-codex-voice strong { font-weight: 580; letter-spacing: -.01em; }
+.bb-codex-voice button {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  white-space: nowrap;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 520;
+  color: inherit;
+  background: var(--cv-well);
+  padding: 5px 11px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  transition: background-color .15s, transform .18s cubic-bezier(.32,.72,0,1);
+  touch-action: manipulation;
+}
+.bb-codex-voice button:hover:enabled { background: color-mix(in srgb, var(--foreground) 9%, transparent); }
+.bb-codex-voice button:active:enabled { transform: scale(.97); }
+.bb-codex-voice button:disabled { opacity: .53; cursor: default; }
+.bb-codex-voice button:focus-visible { outline: 2px solid var(--cv-focus); outline-offset: 2px; }
+.bb-codex-voice button.cv-start {
+  width: 100%; justify-content: start; gap: 9px; min-height: 35px;
+  padding: 5px 12px; border: 1px solid var(--cv-line); border-radius: 12px;
+  background: var(--card); box-shadow: var(--shadow-sm, none);
+}
+.bb-codex-voice .cv-start span { margin-left: auto; font-weight: 400; color: var(--muted-foreground); }
+.bb-codex-voice .cv-start svg { width: 17px; height: 17px; }
+.bb-codex-voice.cv-panel {
+  background: var(--card); border: 1px solid var(--cv-line); border-radius: 14px;
+  padding: 10px 12px; display: grid; gap: 9px; box-shadow: var(--shadow-sm, none);
+}
+.bb-codex-voice .cv-header, .bb-codex-voice .cv-name, .bb-codex-voice .cv-actions {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+}
+.bb-codex-voice .cv-name { gap: 10px; margin-right: auto; }
+.bb-codex-voice .cv-name > span { display: flex; align-items: center; }
+.bb-codex-voice .cv-live { color: var(--success, var(--foreground)); }
+.bb-codex-voice .cv-actions { justify-content: flex-end; flex-wrap: wrap; gap: 4px; }
+.bb-codex-voice .cv-view { margin-right: auto; }
+.bb-codex-voice .cv-share {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+  padding-top: 8px; border-top: 1px solid var(--cv-line); min-width: 0;
+}
+.bb-codex-voice .cv-share-info {
+  grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center;
+  color: var(--muted-foreground); font-size: 12px; overflow-wrap: anywhere;
+}
+.bb-codex-voice .cv-share > button {
+  padding-inline: 5px; font-weight: 570; white-space: normal; line-height: 1.25;
+}
+.bb-codex-voice .cv-summary { border-color: var(--cv-line); }
+.bb-codex-voice .cv-receipt { grid-column: 1 / -1; color: var(--success, var(--foreground)); }
+.bb-codex-voice .cv-log:focus-visible { outline: 2px solid var(--cv-focus); outline-offset: 1px; }
+.bb-codex-voice .cv-actions:empty { display: none; }
+.bb-codex-voice .cv-time { margin-left: 8px; font-variant-numeric: tabular-nums; }
+.bb-codex-voice .cv-status, .bb-codex-voice .cv-help, .bb-codex-voice .cv-line > span {
+  color: var(--muted-foreground); font-size: 12px;
+}
+.bb-codex-voice .cv-status { overflow-wrap: anywhere; }
+.bb-codex-voice .cv-log {
+  background: var(--cv-well); border-radius: 9px; padding: 10px;
+  overflow-y: auto; overscroll-behavior: contain; max-height: min(120px, 18dvh);
+}
+.bb-codex-voice .cv-expanded { max-height: min(280px, 31dvh); }
+.bb-codex-voice .cv-line { display: grid; grid-template-columns: 44px 1fr; gap: 6px; overflow-wrap: anywhere; }
+.bb-codex-voice .cv-line + .cv-line { margin-top: 6px; }
+.bb-codex-voice .cv-line > span { font-weight: 550; padding-top: 1px; }
+.bb-codex-voice .cv-tail { color: var(--muted-foreground); }
+.bb-codex-voice button.cv-quiet { background: transparent; padding-inline: 8px; }
+.bb-codex-voice button.cv-primary { background: var(--primary); color: var(--primary-foreground); }
+.bb-codex-voice button.cv-primary:hover:enabled { background: color-mix(in srgb, var(--primary) 88%, var(--card)); }
+.bb-codex-voice .cv-error, .bb-codex-voice button.cv-end { color: var(--destructive-text, var(--destructive)); }
+.bb-codex-voice button.cv-end { background: color-mix(in srgb, var(--destructive) 10%, transparent); }
+.bb-codex-voice button.cv-end:hover:enabled { background: color-mix(in srgb, var(--destructive) 17%, transparent); }
+@media (pointer:coarse), (max-width:540px) {
+  .bb-codex-voice button, .bb-codex-voice button.cv-start { min-height: 44px; }
+}
+@container (max-width: 345px) {
+  .bb-codex-voice .cv-name { gap: 5px; }
+  .bb-codex-voice .cv-name > span { display: none; }
+  .bb-codex-voice .cv-actions { gap: 2px; }
+  .bb-codex-voice .cv-actions button, .bb-codex-voice button.cv-quiet { padding-inline: 4px; }
+  .bb-codex-voice .cv-actions:has(.cv-view) { flex-wrap: nowrap; }
+  .bb-codex-voice .cv-actions:has(.cv-view) button { white-space: normal; line-height: 1.2; }
+  .bb-codex-voice .cv-header { gap: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bb-codex-voice button { transition: none; }
+  .bb-codex-voice button:active:enabled { transform: none; }
+}
+.bb-codex-voice .cv-editor { display: grid; gap: 5px; font-size: 12px; }
+.bb-codex-voice .cv-editor textarea {
+  display: block; width: 100%; margin-top: 6px; background: var(--cv-well);
+  color: var(--foreground); font: inherit; font-size: 14px; line-height: 1.4;
+  resize: vertical; max-height: 24dvh; border: 1px solid var(--cv-line); padding: 8px; border-radius: 9px;
+}
+.bb-codex-voice .cv-editor textarea:focus { outline: 2px solid var(--cv-focus); outline-offset: 1px; }
+.bb-codex-voice .cv-include { display: flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; }
+.bb-codex-voice .cv-include input { width: 16px; height: 16px; accent-color: var(--primary); }
+.bb-codex-voice .cv-preview { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (pointer:coarse), (max-width:540px) {
+  .bb-codex-voice .cv-editor textarea { font-size: 16px; }
+  .bb-codex-voice .cv-include { min-height: 44px; }
+}

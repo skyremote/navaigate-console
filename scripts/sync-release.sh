@@ -54,6 +54,7 @@ SPEC=(
   "duo-layout|duo-layout|cr-duo-layout|."
   "daily-brief|daily-brief|cr117-daily-brief|."
   "navi|navi|cr117-navi|."
+  "codex-voice|codex-voice|cr-codex-voice|."
   "dock|dock|cr117-dock|."
   "inline-images|inline-images|cr117-inline-images|."
   "agent-flow|agent-flow|cr117-agent-flow|."

@@ -58,6 +58,16 @@ class InstallerTest(unittest.TestCase):
             self.assertIn(name,listed)
             self.assertTrue((root/listed[name]/'package.json').is_file(),name)
 
+    def test_voice_is_available_by_name_and_both_presets_leave_it_optional(self):
+        root = INSTALLER.parent
+        entries = json.loads((root / '.bb' / 'plugins.json').read_text())['plugins']
+        self.assertEqual([p['source'] for p in entries if p['name'] == 'codex-voice'], ['./plugins/codex-voice'])
+        manifest = json.loads((root / 'plugins/codex-voice/package.json').read_text())
+        self.assertEqual(manifest['name'], 'bb-plugin-codex-voice')
+        for edition in ('simple', 'pro'):
+            calls, _ = self.run_installer('--edition', edition, TEST_VERSION='0.52.0')
+            self.assertNotIn('codex-voice', self.installs(calls))
+
     def test_widget_flag_switches_the_portal_on_and_makes_the_token_without_showing_it(self):
         calls,out=self.run_installer('--widget')
         self.assertIn(['plugin','config','duo-layout','set','widgetPortal','true'],calls)

@@ -532,5 +532,8 @@
   "EXTRA-AQ": {
     "kind": "panel",
     "path": "home"
+  },
+  "CODEX-VOICE": {
+    "kind": "compose"
   }
 }
