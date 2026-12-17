@@ -6,7 +6,7 @@ import { useBbNavigate } from "@get-bb/plugin-sdk/app";
 import { Segmented } from "./home-kit";
 import { FEATURES as ALL_FEATURES, FEATURE_AREAS } from "./features-guide-data";
 import { useProfile } from "./use-profile";
-import { goToHref } from "./features-guide-nav";
+import { SOFTWARE_FACTORY_INSTALL_URL, goToHref } from "./features-guide-nav";
 import { statusLabel, type Feature, type ShowMe } from "./features-guide-types";
 
 type Filter = "all" | Feature["status"]["kind"];
@@ -26,6 +26,7 @@ const CSS = `
 .nav-gd h2 span{color:var(--muted-foreground);font-weight:400;font-variant-numeric:tabular-nums}
 .nav-gd-list{margin:0;padding:0;list-style:none;border:1px solid var(--border);border-radius:14px;background:var(--card);overflow:hidden}
 .nav-gd-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;padding:14px 16px;border-top:1px solid var(--border-hairline)}
+@media (min-width:641px){.nav-gd-row[data-feature="SOFTWARE-FACTORY"]{grid-template-columns:68px minmax(0,1fr) auto}}
 .nav-gd-row:first-child{border-top:0}
 .nav-gd-id{padding-top:2px;color:var(--muted-foreground);font-family:var(--font-mono);font-size:11px;line-height:18px}
 .nav-gd-name{margin:0;font-size:14px;line-height:20px;font-weight:500}
@@ -51,12 +52,13 @@ const CSS = `
 .nav-gd-go button{min-height:32px;padding:0 12px;border:1px solid var(--input);border-radius:8px;background:var(--card);color:var(--foreground);font:inherit;font-weight:500;cursor:pointer;transition:background-color 120ms ease}
 .nav-gd-go button:hover:not(:disabled){background:var(--state-hover)}
 .nav-gd-go button:disabled{color:var(--muted-foreground);cursor:default;background:transparent}
+.nav-gd-go a{display:inline-flex;align-items:center;min-height:32px}
 .nav-gd-cap{color:var(--muted-foreground);font-size:12px;line-height:16px}
 .nav-gd-link{padding:0;border:0;background:none;color:var(--foreground);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .nav-gd-link:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .nav-gd-empty{margin:0;padding:24px 0;color:var(--muted-foreground)}
 .nav-gd-filter{max-width:100%;overflow-x:auto}
-@media (max-width:640px){.nav-gd-go button,.nav-gd-search{min-height:44px}.nav-gd-search{flex-basis:100%}.nav-gd-filter{flex:1 1 100%}.nav-gd{padding:16px}.nav-gd-row{grid-template-columns:minmax(0,1fr)}.nav-gd-id{padding:0}.nav-gd-side{grid-column:1;grid-row:auto;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;max-width:none}.nav-gd-go{align-items:flex-start;text-align:left}}
+@media (max-width:640px){.nav-gd-go button,.nav-gd-go a,.nav-gd-search{min-height:44px}.nav-gd-search{flex-basis:100%}.nav-gd-filter{flex:1 1 100%}.nav-gd{padding:16px}.nav-gd-row{grid-template-columns:minmax(0,1fr)}.nav-gd-id{padding:0}.nav-gd-side{grid-column:1;grid-row:auto;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;max-width:none}.nav-gd-go{align-items:flex-start;text-align:left}}
 @media (prefers-reduced-motion:reduce){.nav-gd-go button{transition:none}}
 `;
 
@@ -97,7 +99,10 @@ function matches(f: Feature, q: string): boolean {
 
 function Row({ f, onShow }: { f: Feature; onShow: (t: ShowMe) => void }) {
   const enabled = f.showMe.kind === "panel" || f.showMe.kind === "route" || f.showMe.kind === "compose";
-  const note = caption(f.showMe);
+  // Software Factory is a separate plugin that a new Console does not have, so its page may not exist yet:
+  // the install steps come first and the button says when it works.
+  const optional = f.id === "SOFTWARE-FACTORY";
+  const note = optional ? "Only if it is installed and enabled" : caption(f.showMe);
   return (
     <li className="nav-gd-row" data-feature={f.id}>
       <span className="nav-gd-id">{f.id.startsWith("EXTRA-") ? `(${f.id.slice(6).toLowerCase()})` : f.id}</span>
@@ -116,8 +121,9 @@ function Row({ f, onShow }: { f: Feature; onShow: (t: ShowMe) => void }) {
       <div className="nav-gd-side">
         <span className="nav-gd-pill" data-status={f.status.kind}><i aria-hidden />{statusLabel(f.status)}</span>
         <div className="nav-gd-go">
-          <button type="button" disabled={!enabled} aria-describedby={`nav-gd-${f.id}`} onClick={() => onShow(f.showMe)}>Show me</button>
-          {note ? <span className="nav-gd-cap">{note}</span> : null}
+          {optional ? <a className="nav-gd-link" href={SOFTWARE_FACTORY_INSTALL_URL} target="_blank" rel="noopener noreferrer">How to install Software Factory</a> : null}
+          <button type="button" disabled={!enabled} aria-describedby={optional ? `nav-gd-${f.id}-cap` : `nav-gd-${f.id}`} onClick={() => onShow(f.showMe)}>{optional ? "Open Software Factory" : "Show me"}</button>
+          {note ? <span className="nav-gd-cap" id={optional ? `nav-gd-${f.id}-cap` : undefined}>{note}</span> : null}
         </div>
       </div>
     </li>

@@ -93,8 +93,8 @@ describe("the feature gating helper", () => {
     }
   });
 
-  it("treats Markdown, Prompt Stack and Codex Voice as separate plugins: no pick, never switched by a tick, named by their plugin id", () => {
-    const expected = { "EXTRA-E": "navmotion-skin", "EXTRA-H": "prompt-stack", "CODEX-VOICE": "codex-voice" };
+  it("treats Markdown, Prompt Stack, Codex Voice and Software Factory as separate plugins: no pick, never switched by a tick, named by their plugin id", () => {
+    const expected = { "EXTRA-E": "navmotion-skin", "EXTRA-H": "prompt-stack", "CODEX-VOICE": "codex-voice", "SOFTWARE-FACTORY": "software-factory" };
     for (const [id, plugin] of Object.entries(expected)) {
       const picker = FEATURES.find((f) => f.id === id)!.picker!;
       expect(picker.enforced, id).toBe("plugin");

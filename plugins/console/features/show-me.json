@@ -535,5 +535,10 @@
   },
   "CODEX-VOICE": {
     "kind": "compose"
+  },
+  "SOFTWARE-FACTORY": {
+    "kind": "route",
+    "href": "/plugins/software-factory/overview",
+    "label": "Software Factory"
   }
 }

@@ -68,6 +68,16 @@ class InstallerTest(unittest.TestCase):
             calls, _ = self.run_installer('--edition', edition, TEST_VERSION='0.52.0')
             self.assertNotIn('codex-voice', self.installs(calls))
 
+    def test_software_factory_is_available_by_name_and_both_presets_leave_it_optional(self):
+        root = INSTALLER.parent
+        entries = json.loads((root / '.bb' / 'plugins.json').read_text())['plugins']
+        self.assertEqual([p['source'] for p in entries if p['name'] == 'software-factory'], ['./plugins/software-factory'])
+        manifest = json.loads((root / 'plugins/software-factory/package.json').read_text())
+        self.assertEqual(manifest['name'], 'bb-plugin-software-factory')
+        for edition in ('simple', 'pro'):
+            calls, _ = self.run_installer('--edition', edition, TEST_VERSION='0.52.0')
+            self.assertNotIn('software-factory', self.installs(calls))
+
     def test_widget_flag_switches_the_portal_on_and_makes_the_token_without_showing_it(self):
         calls,out=self.run_installer('--widget')
         self.assertIn(['plugin','config','duo-layout','set','widgetPortal','true'],calls)

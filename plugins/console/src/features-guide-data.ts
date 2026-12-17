@@ -4584,5 +4584,37 @@ export const FEATURES: readonly Feature[] = [
       "gate": "bb plugin enable/disable codex-voice",
       "plugin": "codex-voice"
     }
+  },
+  {
+    "id": "SOFTWARE-FACTORY",
+    "name": "See active threads in Software Factory",
+    "description": "See active threads across machines, follow the work in one thread and add a follow-up to its chat. Requires bb 0.51 or later.",
+    "area": "Models and agents",
+    "surface": "thread",
+    "status": {
+      "kind": "live"
+    },
+    "where": "Install Software Factory on bb 0.51 or later. Open Plugins, then Software Factory, to see active threads across connected machines. Click a station or pick List, filter by machine, and use Pause to stop the motion. In a thread, select + on the right and choose Software Factory for its board, agents, tasks and replay. On a current Follow-up, choose Add to chat, then review the request in the message box and send it yourself.",
+    "gap": "Requires the optional Software Factory plugin. Tasks and Workflows are optional, and each adds its own data when it is on.",
+    "evidence": {
+      "verdict": "PASS",
+      "note": "Loaded alongside Console 0.38.0 on a fresh bb 0.52.0 with no tasks. In our main bb, a station opened, switched dark to light and back, and led to its thread.",
+      "date": "2026-12-17",
+      "build": "Software Factory 0.7.0"
+    },
+    "showMe": {
+      "kind": "route",
+      "href": "/plugins/software-factory/overview",
+      "label": "Software Factory"
+    },
+    "edition": "both",
+    "picker": {
+      "default": "off",
+      "requires": [],
+      "presets": [],
+      "enforced": "plugin",
+      "gate": "bb plugin enable/disable software-factory",
+      "plugin": "software-factory"
+    }
   }
 ];

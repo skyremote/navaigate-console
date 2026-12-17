@@ -8,7 +8,7 @@ import { useBbNavigate, useRpc } from "@get-bb/plugin-sdk/app";
 import { usePassedProbes } from "./core-probes";
 import { featureState, pickerFeatures } from "./features-enabled";
 import { FEATURE_AREAS } from "./features-guide-data";
-import { goToHref, openFeaturesGuide } from "./features-guide-nav";
+import { SOFTWARE_FACTORY_INSTALL_URL, goToHref, openFeaturesGuide } from "./features-guide-nav";
 import {
   SETUP_ROLES, applyPreset, buildProfile, draftFromProfile, hasProblems, problemsOf, setPick,
   type MachineDraft, type SetupDraft, type SetupProblems, type SetupRole, type WorkloadDraft,
@@ -210,6 +210,11 @@ function StepFeatures({ draft, set, preview }: { draft: SetupDraft; set: (d: Set
                     {s.plugin === "codex-voice" && (
                       <p className="nav-su-hint">
                         <a href="https://github.com/skyremote/navaigate-console/blob/v1.18.0/INSTALL.md#codex-voice-optional" target="_blank" rel="noopener noreferrer">How to install Codex Voice</a>
+                      </p>
+                    )}
+                    {s.plugin === "software-factory" && (
+                      <p className="nav-su-hint">
+                        <a href={SOFTWARE_FACTORY_INSTALL_URL} target="_blank" rel="noopener noreferrer">How to install Software Factory</a>
                       </p>
                     )}
                   </div>

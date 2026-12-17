@@ -98,6 +98,10 @@
     {
       "name": "codex-voice",
       "source": "./plugins/codex-voice"
+    },
+    {
+      "name": "software-factory",
+      "source": "./plugins/software-factory"
     }
   ]
 }

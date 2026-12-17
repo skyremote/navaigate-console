@@ -1,4 +1,4 @@
-# Install the NavAIgate Console 1.18.0
+# Install the NavAIgate Console 1.19.0
 
 You need **bb 0.48 or later** on macOS or Linux, open and signed in to your chosen AI harness (Claude Code, Codex or Cursor).
 
@@ -66,6 +66,37 @@ bb plugin install git:https://github.com/skyremote/navaigate-console.git@v1.18.0
 The call uses OpenAI. A new thread starts with no chat history. In an existing chat, recent messages go to the voice session for context. A summary uses a separate read-only Codex session. [What the plugin shares and keeps](plugins/codex-voice/README.md).
 
 You can switch Codex Voice off in **Settings → Plugins**. The Console works either way.
+
+## Software Factory (optional)
+
+You can see which threads are active across the machines connected to bb, in a live factory graphic. You can also open one thread and follow its agents and tasks. Both Simple and Pro leave this companion off until you install it.
+
+You need bb 0.51.0 or later with plugin SDK 0.6.255 or later. The plugin needs no account or model. bb's built-in Tasks and Workflows plugins are optional, and each one adds its own data when it's on.
+
+If you already installed Software Factory from BB Community, you have the same plugin. Otherwise choose one of these two commands, run it once and review the source when bb asks.
+
+To install it from this repository, run this command.
+
+```sh
+bb plugin install git:https://github.com/skyremote/navaigate-console.git@v1.19.0 --plugin software-factory
+```
+
+To install it from BB Community, run this command.
+
+```sh
+bb plugin install software-factory@bb-community
+```
+
+1. Reload bb and open **Plugins → Software Factory**. Each active thread has a numbered station, and you see three at a time.
+2. Click a station or pick **List**. You can filter by machine, and **Pause** stops the motion. A machine that is offline shows when it last reported. An amber return loop appears when bb records a retry.
+3. Open a thread, select **+** on the right and choose **Software Factory**. You'll see that thread's board, agents, tasks and replay.
+4. On a current **Follow-up**, choose **Add to chat**. This puts an editable request into that thread's message box, after anything you've already typed. Review it and send it yourself.
+
+Nothing is sent automatically, and the view across all your machines has no send control.
+
+Software Factory reads bb's data on the bb server, along with the Tasks and Workflows SQLite files when you use them. Live machine status comes through bb. There is no telemetry and no connection to a third-party service. Looking at a view runs no commands and starts no agents. You can read the [source for 0.7.0](https://github.com/skyremote/bb-plugin-software-factory/tree/v0.7.0).
+
+You can switch Software Factory off in **Settings → Plugins**. The Console works either way.
 
 ## The brain (optional)
 

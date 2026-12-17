@@ -55,6 +55,7 @@ SPEC=(
   "daily-brief|daily-brief|cr117-daily-brief|."
   "navi|navi|cr117-navi|."
   "codex-voice|codex-voice|cr-codex-voice|."
+  "software-factory|software-factory|cr-software-factory|."
   "dock|dock|cr117-dock|."
   "inline-images|inline-images|cr117-inline-images|."
   "agent-flow|agent-flow|cr117-agent-flow|."

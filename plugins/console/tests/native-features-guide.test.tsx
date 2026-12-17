@@ -8,7 +8,7 @@ import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
 import { FEATURES, FEATURE_AREAS } from "../src/features-guide-data";
 import { statusLabel, type Feature } from "../src/features-guide-types";
 import { FeaturesGuide } from "../src/features-guide";
-import { FEATURES_GUIDE_HREF, openFeaturesGuide } from "../src/features-guide-nav";
+import { FEATURES_GUIDE_HREF, SOFTWARE_FACTORY_INSTALL_URL, openFeaturesGuide } from "../src/features-guide-nav";
 // @ts-expect-error plain script, no declaration file
 import { buildFeatures, renderModule, statusFromMap } from "../scripts/build-features-guide.mjs";
 
@@ -18,6 +18,7 @@ const EXTRA_IDS = [...LETTERS, ..."ABCDEFGHIJKLMNOPQ".split("").map((l) => `A${l
 /** Features added after the 1 November live check carry the date and build of their own check. */
 const LATER_EVIDENCE: Record<string, [string, string]> = {
   "CODEX-VOICE": ["2026-12-16", "Codex Voice 0.1.0"],
+  "SOFTWARE-FACTORY": ["2026-12-17", "Software Factory 0.7.0"],
   "EXTRA-AG": ["2026-11-10", "bb 0.49.0"],
   ...Object.fromEntries(["AI", "AJ", "AK", "AL", "AN"].map((l): [string, [string, string]] => [`EXTRA-${l}`, ["2026-11-21", "Console 0.35.0 branch"]])),
   // Run on standard bb 0.49 with the 1.13.0 candidate (install test, 22 November 2026).
@@ -32,6 +33,7 @@ const EXPECTED_IDS = [
   ...Array.from({ length: 83 }, (_, i) => `F${String(i + 1).padStart(2, "0")}`),
   ...Array.from({ length: 8 }, (_, i) => `S0${i + 1}`).filter((id) => id !== "S07"), // S07, guest review links, is dropped
   "CODEX-VOICE",
+  "SOFTWARE-FACTORY",
   ...EXTRA_IDS.filter((id) => id !== "EXTRA-C"), // Helper Desk mascots were removed
 ];
 const CLIENT_NAME = ["Auto", "desk"].join(""); // spelled in parts so this guard does not itself name the client
@@ -313,8 +315,38 @@ describe("the features page", () => {
     expect(popped).toHaveBeenCalledTimes(1);
     fireEvent.click(showMe("F72"));
     expect(window.location.pathname).toBe("/settings/keyboard");
+    fireEvent.click(showMe("SOFTWARE-FACTORY"));
+    expect(window.location.pathname).toBe("/plugins/software-factory/overview");
     expect(view.inspection.navigateCalls).toEqual([]);
     window.removeEventListener("popstate", popped);
+  });
+
+  it("offers the Software Factory install steps first, then a button that says when it works", () => {
+    renderGuide();
+    const actions = row("SOFTWARE-FACTORY").querySelector(".nav-gd-go") as HTMLElement;
+    const install = within(actions).getByRole("link", { name: "How to install Software Factory" });
+    const open = within(actions).getByRole("button", { name: "Open Software Factory" });
+    expect([...actions.querySelectorAll("a, button")]).toEqual([install, open]);
+    expect(install.getAttribute("href")).toBe(SOFTWARE_FACTORY_INSTALL_URL);
+    expect(SOFTWARE_FACTORY_INSTALL_URL).toMatch(/\/navaigate-console\/blob\/v1\.19\.0\/INSTALL\.md#software-factory-optional$/);
+    expect(install.getAttribute("target")).toBe("_blank");
+    expect(install.getAttribute("rel")).toBe("noopener noreferrer");
+    const note = within(actions).getByText("Only if it is installed and enabled");
+    expect(open.getAttribute("aria-describedby")).toBe(note.id);
+    expect(within(actions).queryByText("Show me")).toBeNull();
+    for (const el of [install, open]) {
+      el.focus();
+      expect(document.activeElement).toBe(el);
+    }
+  });
+
+  it("keeps the plain Show me button, and no install link, on every other feature", () => {
+    renderGuide();
+    for (const f of FEATURES.filter((x) => x.id !== "SOFTWARE-FACTORY")) {
+      expect(showMe(f.id).textContent, f.id).toBe("Show me");
+      expect(row(f.id).querySelector(".nav-gd-go a"), f.id).toBeNull();
+    }
+    expect(within(row("F01")).getByText(/^Opens /)).toBeTruthy();
   });
 
   it("opens the new chat screen for composer features", () => {
